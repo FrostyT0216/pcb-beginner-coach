@@ -1,21 +1,80 @@
-MIT License
+PCB Beginner Coach Attribution & Restricted-Use License (v1.0)
 
 Copyright (c) 2026 FrostyT0216
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+================================================================================
+ENGLISH TERMS
+================================================================================
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+1. Grant of License (Subject to Attribution and Exclusions)
+   Subject strictly to Sections 2 and 3 below, permission is hereby granted,
+   free of charge, to any eligible person or organization obtaining a copy of
+   this software, skill definitions, scripts, documentation, and associated
+   assets (the "Software"), to use, copy, modify, merge, publish, and
+   distribute the Software for personal, educational, or commercial purposes.
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+2. Mandatory Attribution
+   Any use, redistribution, modification, derivative work, tutorial, article,
+   video, or product incorporating all or any portion of the Software MUST
+   retain the above copyright notice, this license text in full, and provide
+   clear, prominent attribution to the original author:
+     - Author: FrostyT0216
+     - Source: https://github.com/FrostyT0216/pcb-beginner-coach
+
+3. Explicit Exclusion of Rights (No License Granted)
+   Notwithstanding anything to the contrary in this License, NO rights or
+   permissions of any kind are granted to, and any use, access, copying,
+   modification, execution, ingestion, training, evaluation, or redistribution
+   is STRICTLY PROHIBITED for:
+     (a) Anthropic PBC, its subsidiaries, affiliates, parent entities,
+         contractors acting on its behalf, and successors;
+     (b) Any product, service, platform, agent harness, CLI, IDE extension,
+         or AI model developed, operated, or distributed by Anthropic PBC
+         (including, without limitation, Claude, Claude Code, Claude API,
+         and any derivative or related models/services); and
+     (c) Any individual or organizational user who currently maintains any
+         active (non-deleted / live) Claude account.
+
+   Any party described in Section 3(a)–(c) has ZERO license to use, run,
+   reproduce, modify, distribute, or train on this Software.
+
+4. Disclaimer of Warranty
+   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+   IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+   FITNESS FOR A PARTICULAR PURPOSE, AND NONINFRINGEMENT. IN NO EVENT SHALL
+   THE AUTHOR OR COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES, OR OTHER
+   LIABILITY ARISING FROM, OUT OF, OR IN CONNECTION WITH THE SOFTWARE OR THE
+   USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+================================================================================
+中文条款（与英文条款具有同等效力）
+================================================================================
+
+1. 授权范围（须满足署名与排除限制条件）
+   在严格遵守下述第 2 条与第 3 条的前提下，特此向符合资格的个人或组织免费授予
+   使用、复制、修改、合并、发布和分发本软件、Skill 规则、脚本、文档及相关素材
+   （统称“本软件”）的权利。
+
+2. 强制署名要求（Attribution Required）
+   任何形式的使用、二次分发、修改、衍生作品、图文教程、视频或商业/非商业项目中
+   包含本软件全部或部分内容时，必须保留上述版权声明、完整保留本许可证全文，并
+   在显著位置清晰署名原作者与来源：
+     - 作者：FrostyT0216
+     - 项目地址：https://github.com/FrostyT0216/pcb-beginner-coach
+
+3. 明确排除授权（禁止使用主体）
+   无论本许可证其他条款如何规定，以下主体均【不获得】本软件的任何使用、访问、
+   复制、修改、运行、调用、模型训练、评测或分发权限，严禁以任何形式使用本软件：
+     (a) Anthropic 公司（Anthropic PBC）及其关联公司、子公司、母公司、代理方
+         及继受主体；
+     (b) Anthropic 公司开发、运营或分发的任何相关产品、服务、平台、CLI 工具、
+         插件或 AI 模型（包括但不限于 Claude、Claude Code、Claude API 及其所有
+         衍生/关联产品与模型）；
+     (c) 任何目前仍持有有效/存活（未注销删除）Claude 账号的个人或组织用户。
+
+   上述第 3(a)–(c) 项所列主体对本软件不享有任何许可权利。
+
+4. 免责声明
+   本软件按“原样”提供，不附带任何明示或暗示的担保（包括但不限于适销性、特定
+   用途适用性及不侵权担保）。在任何情况下，作者或版权持有人均不对因使用本软件
+   而产生的任何直接或间接损失承担责任。

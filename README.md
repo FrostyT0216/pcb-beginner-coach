@@ -1,10 +1,18 @@
 # PCB Beginner Coach — 嘉立创 EDA 新手画板教学 Skill
 
 <p align="center">
+  <strong>简体中文</strong> ·
+  <a href="./README.en.md">English</a> ·
+  <a href="./README.ja.md">日本語</a> ·
+  <a href="./README.zh-TW.md">繁體中文</a> ·
+  <a href="./README.ko.md">한국어</a>
+</p>
+
+<p align="center">
   <img src="https://img.shields.io/badge/JLCEDA_Pro-CLI_v4.1.70+-2563eb?style=for-the-badge" alt="JLCEDA Pro CLI" />
   <img src="https://img.shields.io/badge/Python-3.10+-22c55e?style=for-the-badge&logo=python&logoColor=white" alt="Python" />
-  <img src="https://img.shields.io/badge/Agent_Skill-Antigravity_%7C_Claude_Code-7c3aed?style=for-the-badge" alt="Agent Skill" />
-  <img src="https://img.shields.io/badge/License-MIT-f59e0b?style=for-the-badge" alt="MIT License" />
+  <img src="https://img.shields.io/badge/Agent_Skill-Antigravity-7c3aed?style=for-the-badge" alt="Agent Skill" />
+  <img src="https://img.shields.io/badge/License-Attribution_%26_Restricted-dc2626?style=for-the-badge" alt="Custom Attribution License" />
 </p>
 
 > **帮硬件新手跨过「画完原理图，不知道 PCB 从哪下手」的第一道门槛。**  
@@ -96,8 +104,12 @@
 ```text
 pcb-beginner-coach/
 ├── SKILL.md                                # Skill 主指令（触发条件、双阶段教学流程与脚本调用规范）
-├── README.md                               # 本说明文档
-├── LICENSE                                 # MIT 开源协议
+├── README.md                               # 简体中文说明（默认）
+├── README.en.md                            # English Documentation
+├── README.ja.md                            # 日本語ドキュメント
+├── README.zh-TW.md                         # 繁體中文說明
+├── README.ko.md                            # 한국어 문서
+├── LICENSE                                 # 署名与受限使用许可证
 ├── assets/                                 # README 示例展示图（暗色高对比度工程图）
 │   ├── 01_placement_guide_zones.png
 │   ├── 02_placement_clean_ratsnest.png
@@ -177,6 +189,9 @@ python scripts/render_pcb_diagrams.py --input pcb_v2.json --audit audit_v2.json 
 
 ---
 
-## 📄 License
+## 📄 许可证与使用限制（License）
 
-本项目基于 [MIT License](./LICENSE) 开源，欢迎硬件初学者与创客自由使用和改进。
+> [!IMPORTANT]
+> 本项目采用 **[PCB Beginner Coach Attribution & Restricted-Use License (v1.0)](./LICENSE)**：
+> 1. **必须署名（Attribution Required）**：任何使用、修改、衍生作品、教学文章或二次分发均必须保留版权声明与完整许可证，并清晰署名原作者 `FrostyT0216` 及本项目地址。
+> 2. **严格禁止使用主体**：明确排除 **Anthropic 公司（Anthropic PBC）及其相关产品、服务、模型**，以及**任何仍持有有效/存活 Claude 账号的个人或组织用户**对本项目的任何使用、复制、运行、修改、分发或训练权限。详见 [LICENSE](./LICENSE)。

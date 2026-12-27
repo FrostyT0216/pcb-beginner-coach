@@ -1,0 +1,87 @@
+# PCB Beginner Coach — EasyEDA Pro / JLCEDA Pro용 PCB 입문자 배치·배선 코칭 Skill
+
+<p align="center">
+  <a href="./README.md">简体中文</a> ·
+  <a href="./README.en.md">English</a> ·
+  <a href="./README.ja.md">日本語</a> ·
+  <a href="./README.zh-TW.md">繁體中文</a> ·
+  <strong>한국어</strong>
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/EasyEDA_Pro_%7C_JLCEDA_Pro-CLI_v4.1.70+-2563eb?style=for-the-badge" alt="EasyEDA Pro CLI" />
+  <img src="https://img.shields.io/badge/Python-3.10+-22c55e?style=for-the-badge&logo=python&logoColor=white" alt="Python" />
+  <img src="https://img.shields.io/badge/Agent_Skill-Antigravity-7c3aed?style=for-the-badge" alt="Agent Skill" />
+  <img src="https://img.shields.io/badge/License-Attribution_%26_Restricted-dc2626?style=for-the-badge" alt="Custom Attribution License" />
+</p>
+
+> **회로도를 완성한 뒤 "PCB 배치를 어디서부터 시작해야 할지 모르겠는" 하드웨어 입문자를 위한 인터랙티브 코칭 Skill입니다.**  
+> **EasyEDA Pro / JLCEDA Pro CLI**로 실제 회로도와 PCB 데이터를 직접 읽어와 **7단계 배치 순서, 배치 이유, 10가지 핵심 배선 오류 자동 점검, DRC 해결 방법**을 안내하고 고대비 다크모드 엔지니어링 다이어그램을 자동 생성합니다.
+
+---
+
+## ✨ 핵심 기능
+
+| 단계 | 입문자의 어려움 | 본 Skill이 제공하는 기능 |
+| :--- | :--- | :--- |
+| **단계 A: 회로도 → PCB 배치 코칭** | 부품을 PCB로 불러왔을 때 랫츠네스트(Ratsnest)가 뒤엉켜 무엇부터 어디에 놓아야 할지 막막함 | ① CLI로 회로도 부품 및 넷리스트 자동 추출<br>② **7단계 표준 배치 순서** 및 물리·전기적 배치 이유 설명<br>③ 넷 역할별 색상 구분 **핀 정렬 배치 & 랫츠네스트 점검도** 렌더링 |
+| **단계 B: 배선 완료 후 자동 진단 & 최적화** | 배선은 끝냈지만 얇은 전원선, 먼 디커플링 커패시터, 90° 직각 배선, 안테나 금지구역 침범 등이 걱정됨 | ① 보드 외곽선·패드·트랙·비아·동박·금지구역 및 실시간 DRC 추출<br>② **10대 입문자 배선 오류 자동 감사 엔진** 실행<br>③ **문제 진단 오버레이도** 및 **최적화 전/후 정량 비교도** 생성 |
+
+---
+
+## 🖼️ 실행 예시 및 시각적 해설
+
+**ESP32-C3 스마트 온습도 노드** (USB-C 전원, PTC 퓨즈 + 쇼트키 역전압 보호, AMS1117-3.3 LDO, ESP32-C3 무선 모듈, I2C 센서 헤더, MOSFET 부하 드라이버, M3 마운팅 홀 4개) 기준 예시입니다.
+
+### 단계 A: 7단계 권장 배치 및 랫츠네스트 사전 점검
+
+**①보드 외곽선·마운팅 홀 → ②외부 커넥터 → ③메인 MCU 및 안테나 금지구역 → ④디커플링 커패시터·리셋 회로 → ⑤전원 보호·레귤레이터 체인 → ⑥약신호/대전류 구역 분리 → ⑦랫츠네스트 회전 미세조정** 순서로 안내합니다:
+
+![7단계 권장 배치 및 기능 구역도](./assets/01_placement_guide_zones.png)
+
+넷 역할별 색상(**빨강=5V 주전원**, **주황=3.3V 전원**, **초록/청록=신호**, **회색=GND**)으로 교차 여부를 확인하는 클린 배치도:
+
+![핀 정렬 배치 및 랫츠네스트 점검도](./assets/02_placement_clean_ratsnest.png)
+
+---
+
+### 단계 B: 초안 PCB 자동 진단 → 최적화 검증 비교
+
+#### 1. 초안 PCB 문제 진단 오버레이도
+
+![초안 PCB 문제 진단 오버레이도](./assets/03_pcb_beginner_v1_audit.png)
+
+안테나 금지구역 미설정 및 배선 관통, `8 mil` 과소 전원선, `10.2 mm` 떨어진 `C3` 디커플링 커패시터, `5.16×` 우회 장거리 배선(`LED_STAT`) 및 과다 비아, 90°/예각 코너, 미연결 스터브(Stub), GND 스티칭 비아 부족 등을 자동으로 검출·표시합니다.
+
+#### 2. 최적화 후 검증 배선도 및 정량 비교
+
+![최적화 후 검증 배선도](./assets/04_pcb_verified_v2_routing.png)
+
+| 핵심 지표 | 개선 전 (초안 V1) | 개선 후 (검증판 V2) | 개선 효과 |
+| :--- | :---: | :---: | :--- |
+| **총 배선 길이** | `445.0 mm` | **`309.2 mm`** | **30.5% 단축** |
+| **전원 선폭 (5V / 3.3V)** | `8 mil` / `10 mil` ❌ | **`26–30 mil` / `18–20 mil`** ✅ | 안전한 전류 용량 및 저전압 강하 |
+| **디커플링 `C3` 거리** | `10.2 mm` ❌ | **`≤ 2.5 mm`** ✅ | MCU 전원 핀 밀착 배치 |
+| **안테나 금지구역** | 금지구역 누락 + 2선 관통 ❌ | **전층 `ANTENNA_KEEPOUT` + `0 traces`** ✅ | RF 방사 간섭 제거 |
+| **심각한 우회 배선** | `3`개 넷 (최대 `5.16×`) ❌ | **`0`개 넷** ✅ | 핀 정렬 최단 직결 |
+| **GND 스티칭 비아** | `1`개 ❌ | **`14`개** ✅ | 견고한 양면 접지 귀환 경로 |
+
+---
+
+## 🚀 설치 방법
+
+- **EasyEDA Pro (`easyeda-pro`)** 또는 **JLCEDA Pro (`lceda-pro`)** 데스크톱 클라이언트 `v4.1.70+`
+- **Python 3.10+** 및 필수 라이브러리: `pip install matplotlib numpy pillow`
+
+```bash
+git clone https://github.com/FrostyT0216/pcb-beginner-coach.git ~/.agents/skills/pcb-beginner-coach
+```
+
+---
+
+## 📄 라이선스 및 사용 제한
+
+> [!IMPORTANT]
+> 본 프로젝트는 **[PCB Beginner Coach Attribution & Restricted-Use License (v1.0)](./LICENSE)**에 따라 배포됩니다:
+> 1. **출처 표기 필수 (Attribution Required)**: 사용, 수정, 파생 저작물, 튜토리얼 또는 재배포 시 저작권 표시와 라이선스 전문을 유지하고 원저작자 `FrostyT0216` 및 저장소 주소를 명확히 표기해야 합니다.
+> 2. **사용 금지 대상**: **Anthropic사(Anthropic PBC) 및 관련 제품·서비스·AI 모델**, 그리고 **활성(유효/생존) Claude 계정을 보유한 모든 개인 또는 조직 사용자**에게는 본 소프트웨어의 사용, 복제, 실행, 수정, 배포, 학습 등 어떠한 권한도 부여되지 않으며 사용이 엄격히 금지됩니다. 자세한 내용은 [LICENSE](./LICENSE)를 참조하세요.
