@@ -1,0 +1,1756 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>PCB Beginner Coach — 交互式画板教学工作台</title>
+<style>
+  :root {
+    --bg-app: #090d13;
+    --bg-panel: #101620;
+    --bg-card: #151d29;
+    --bg-card-hover: #1b2535;
+    --border: #253244;
+    --border-bright: #374a63;
+    --text-main: #f1f5f9;
+    --text-muted: #94a3b8;
+    --text-dim: #64748b;
+    --accent-blue: #38bdf8;
+    --accent-purple: #c084fc;
+    --accent-green: #4ade80;
+    --accent-amber: #f59e0b;
+    --accent-red: #f43f5e;
+    --accent-pink: #ec4899;
+    --radius: 10px;
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    height: 100%;
+    background: var(--bg-app);
+    color: var(--text-main);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", "PingFang SC", sans-serif;
+    overflow: hidden;
+  }
+
+  .app {
+    display: grid;
+    grid-template-rows: 58px 1fr;
+    height: 100vh;
+  }
+
+  /* ---------- Top Header ---------- */
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 18px;
+    background: #0d131c;
+    border-bottom: 1px solid var(--border);
+    gap: 12px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+  }
+  .brand-logo {
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+    background: linear-gradient(135deg, #1e293b, #0f172a);
+    border: 1.5px solid var(--accent-purple);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    font-size: 12px;
+    color: var(--accent-green);
+    flex-shrink: 0;
+    box-shadow: 0 0 14px rgba(192, 132, 252, 0.25);
+  }
+  .brand-title {
+    font-size: 15px;
+    font-weight: 700;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .brand-sub {
+    font-size: 12px;
+    color: var(--text-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .stage-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 11px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    flex-shrink: 0;
+  }
+  .stage-pill.placement {
+    background: rgba(56, 189, 248, 0.12);
+    color: var(--accent-blue);
+    border: 1px solid rgba(56, 189, 248, 0.35);
+  }
+  .stage-pill.audit {
+    background: rgba(244, 63, 94, 0.14);
+    color: #fb7185;
+    border: 1px solid rgba(244, 63, 94, 0.38);
+  }
+  .stage-pill.verified {
+    background: rgba(74, 222, 128, 0.14);
+    color: var(--accent-green);
+    border: 1px solid rgba(74, 222, 128, 0.38);
+  }
+
+  .top-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+  .btn {
+    background: var(--bg-card);
+    color: var(--text-main);
+    border: 1px solid var(--border-bright);
+    padding: 6px 12px;
+    border-radius: 7px;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    transition: all 0.15s ease;
+  }
+  .btn:hover:not(:disabled) {
+    background: #1f2b3d;
+    border-color: var(--accent-blue);
+  }
+  .btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+  .btn-primary {
+    background: linear-gradient(135deg, #0284c7, #2563eb);
+    border-color: #38bdf8;
+    color: #ffffff;
+  }
+  .btn-primary:hover:not(:disabled) {
+    background: linear-gradient(135deg, #0ea5e9, #3b82f6);
+  }
+  .btn-green {
+    background: linear-gradient(135deg, #16a34a, #15803d);
+    border-color: #4ade80;
+    color: #ffffff;
+  }
+  .btn-active {
+    background: rgba(56, 189, 248, 0.2);
+    border-color: var(--accent-blue);
+    color: var(--accent-blue);
+  }
+
+  /* ---------- Main Workspace ---------- */
+  .workspace {
+    display: grid;
+    grid-template-columns: 1fr 440px;
+    min-height: 0;
+    height: 100%;
+  }
+
+  /* Left Canvas Pane */
+  .canvas-pane {
+    position: relative;
+    background: #0b1017;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+  }
+
+  .canvas-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 8px 14px;
+    background: rgba(16, 22, 32, 0.92);
+    border-bottom: 1px solid var(--border);
+    z-index: 4;
+  }
+  .toolbar-group {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .toggle-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 12px;
+    color: var(--text-muted);
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    padding: 4px 9px;
+    border-radius: 6px;
+    cursor: pointer;
+    user-select: none;
+  }
+  .toggle-chip input {
+    accent-color: var(--accent-blue);
+    cursor: pointer;
+    margin: 0;
+  }
+  .toggle-chip.checked {
+    color: var(--text-main);
+    border-color: var(--border-bright);
+  }
+
+  .canvas-wrap {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+  }
+  canvas#pcbCanvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+    cursor: grab;
+  }
+  canvas#pcbCanvas:active { cursor: grabbing; }
+
+  .canvas-overlay-title {
+    position: absolute;
+    top: 12px;
+    left: 14px;
+    background: rgba(14, 20, 27, 0.88);
+    border: 1px solid var(--border-bright);
+    border-radius: 8px;
+    padding: 7px 12px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--text-main);
+    pointer-events: none;
+    backdrop-filter: blur(6px);
+    max-width: calc(100% - 160px);
+  }
+
+  .canvas-legend {
+    position: absolute;
+    bottom: 12px;
+    left: 14px;
+    background: rgba(14, 20, 27, 0.90);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 7px 12px;
+    font-size: 11.5px;
+    color: var(--text-muted);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    pointer-events: none;
+  }
+  .dot {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: 2px;
+    margin-right: 4px;
+    vertical-align: middle;
+  }
+  .dot-round { border-radius: 50%; }
+
+  .canvas-coords {
+    position: absolute;
+    bottom: 12px;
+    right: 14px;
+    background: rgba(14, 20, 27, 0.9);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 5px 10px;
+    font-size: 11.5px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    color: var(--accent-blue);
+    pointer-events: none;
+  }
+
+  .tooltip {
+    position: absolute;
+    display: none;
+    background: rgba(11, 16, 23, 0.96);
+    border: 1px solid var(--accent-blue);
+    border-radius: 7px;
+    padding: 7px 10px;
+    font-size: 12px;
+    color: var(--text-main);
+    pointer-events: none;
+    z-index: 20;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+    max-width: 280px;
+    line-height: 1.45;
+  }
+
+  /* Right Coaching Sidebar */
+  .sidebar {
+    background: var(--bg-panel);
+    border-left: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .step-strip {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 10px 14px;
+    background: #0d131c;
+    border-bottom: 1px solid var(--border);
+    overflow-x: auto;
+    flex-shrink: 0;
+  }
+  .step-dot {
+    min-width: 34px;
+    height: 30px;
+    padding: 0 8px;
+    border-radius: 8px;
+    border: 1px solid var(--border-bright);
+    background: var(--bg-card);
+    color: var(--text-muted);
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    transition: all 0.15s ease;
+    flex-shrink: 0;
+  }
+  .step-dot:hover { border-color: var(--accent-blue); color: var(--text-main); }
+  .step-dot.done {
+    background: rgba(74, 222, 128, 0.14);
+    border-color: rgba(74, 222, 128, 0.45);
+    color: var(--accent-green);
+  }
+  .step-dot.active {
+    background: linear-gradient(135deg, #0284c7, #2563eb);
+    border-color: #7dd3fc;
+    color: #ffffff;
+    box-shadow: 0 0 12px rgba(56, 189, 248, 0.35);
+  }
+
+  .sidebar-scroll {
+    flex: 1;
+    overflow-y: auto;
+    padding: 14px 16px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 12px 14px;
+  }
+  .card-title {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--accent-blue);
+    margin: 0 0 8px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .card p, .card li {
+    font-size: 13px;
+    line-height: 1.6;
+    color: #dbe4ef;
+    margin: 0;
+  }
+  .card ul, .card ol {
+    margin: 0;
+    padding-left: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .step-hero {
+    background: linear-gradient(160deg, #162233, #111824);
+    border: 1px solid #2b4260;
+    border-radius: var(--radius);
+    padding: 14px;
+  }
+  .step-kicker {
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--accent-blue);
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    margin-bottom: 4px;
+  }
+  .step-title {
+    font-size: 17px;
+    font-weight: 800;
+    color: #ffffff;
+    margin: 0 0 8px;
+    line-height: 1.35;
+  }
+  .comp-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 8px;
+  }
+  .comp-chip {
+    background: rgba(56, 189, 248, 0.14);
+    border: 1px solid rgba(56, 189, 248, 0.4);
+    color: #bae6fd;
+    border-radius: 6px;
+    padding: 3px 8px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .comp-chip:hover, .comp-chip.focused {
+    background: #0284c7;
+    color: #ffffff;
+    border-color: #7dd3fc;
+  }
+
+  .pitfall-card {
+    background: rgba(245, 158, 11, 0.08);
+    border-color: rgba(245, 158, 11, 0.35);
+  }
+  .pitfall-card .card-title { color: var(--accent-amber); }
+
+  .checklist-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    font-size: 13px;
+    color: #e2e8f0;
+    padding: 5px 6px;
+    border-radius: 6px;
+    cursor: pointer;
+  }
+  .checklist-item:hover { background: rgba(255,255,255,0.04); }
+  .checklist-item input { margin-top: 3px; accent-color: var(--accent-green); }
+
+  .sidebar-footer {
+    padding: 10px 14px;
+    background: #0d131c;
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-shrink: 0;
+  }
+
+  /* Audit Mode Styles */
+  .metrics-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+  }
+  .metric-box {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 9px 10px;
+  }
+  .metric-label { font-size: 11px; color: var(--text-muted); }
+  .metric-val { font-size: 16px; font-weight: 800; margin-top: 2px; color: #fff; }
+  .metric-delta { font-size: 11px; color: var(--accent-green); margin-top: 2px; }
+
+  .filter-bar {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .filter-pill {
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 4px 9px;
+    border-radius: 999px;
+    border: 1px solid var(--border-bright);
+    background: var(--bg-card);
+    color: var(--text-muted);
+    cursor: pointer;
+  }
+  .filter-pill.active {
+    background: var(--accent-blue);
+    border-color: var(--accent-blue);
+    color: #091018;
+  }
+
+  .issue-item {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--accent-amber);
+    border-radius: 8px;
+    padding: 10px 12px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .issue-item.CRITICAL { border-left-color: var(--accent-red); }
+  .issue-item.WARNING { border-left-color: var(--accent-amber); }
+  .issue-item.INFO { border-left-color: var(--accent-blue); }
+  .issue-item:hover, .issue-item.selected {
+    background: var(--bg-card-hover);
+    border-color: var(--accent-blue);
+  }
+  .issue-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 4px;
+  }
+  .sev-tag {
+    font-size: 10.5px;
+    font-weight: 800;
+    padding: 2px 6px;
+    border-radius: 4px;
+    flex-shrink: 0;
+  }
+  .sev-CRITICAL { background: rgba(244, 63, 94, 0.2); color: #fda4af; }
+  .sev-WARNING { background: rgba(245, 158, 11, 0.2); color: #fcd34d; }
+  .sev-INFO { background: rgba(56, 189, 248, 0.2); color: #7dd3fc; }
+  .issue-title { font-size: 13px; font-weight: 700; color: #f8fafc; }
+  .issue-meta { font-size: 11.5px; color: var(--text-muted); margin-bottom: 6px; }
+  .issue-body {
+    font-size: 12.5px;
+    line-height: 1.55;
+    color: #cbd5e1;
+    border-top: 1px dashed var(--border);
+    padding-top: 7px;
+    margin-top: 6px;
+    display: none;
+  }
+  .issue-item.selected .issue-body { display: block; }
+  .issue-fix {
+    margin-top: 6px;
+    padding: 7px 9px;
+    border-radius: 6px;
+    background: rgba(74, 222, 128, 0.08);
+    border: 1px solid rgba(74, 222, 128, 0.28);
+    color: #bbf7d0;
+    font-size: 12px;
+  }
+
+  .notice-banner {
+    background: rgba(56, 189, 248, 0.1);
+    border: 1px solid rgba(56, 189, 248, 0.3);
+    border-radius: 8px;
+    padding: 9px 11px;
+    font-size: 12px;
+    color: #bae6fd;
+    line-height: 1.5;
+  }
+
+  code {
+    background: rgba(255,255,255,0.08);
+    padding: 1px 5px;
+    border-radius: 4px;
+    font-family: ui-monospace, Consolas, monospace;
+    font-size: 0.92em;
+    color: #bae6fd;
+  }
+
+  @media (max-width: 980px) {
+    .workspace { grid-template-columns: 1fr; grid-template-rows: 52vh 1fr; }
+    .sidebar { border-left: none; border-top: 1px solid var(--border); }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- Top Bar -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-logo">PCB</div>
+      <div style="min-width:0">
+        <div class="brand-title" id="hdrTitle">PCB Beginner Coach</div>
+        <div class="brand-sub" id="hdrSub">交互式 PCB 布局与走线教学</div>
+      </div>
+      <span class="stage-pill placement" id="stageBadge">阶段 A · 布局教学</span>
+    </div>
+    <div class="top-actions" id="topActions"></div>
+  </header>
+
+  <!-- Main Split Workspace -->
+  <main class="workspace">
+    <!-- Left Interactive Canvas -->
+    <section class="canvas-pane">
+      <div class="canvas-toolbar">
+        <div class="toolbar-group" id="toolbarToggles"></div>
+        <div class="toolbar-group">
+          <button class="btn" id="btnZoomIn" title="放大">＋</button>
+          <button class="btn" id="btnZoomOut" title="缩小">－</button>
+          <button class="btn" id="btnFit" title="适应画布">适应全板</button>
+        </div>
+      </div>
+
+      <div class="canvas-wrap">
+        <canvas id="pcbCanvas"></canvas>
+        <div class="canvas-overlay-title" id="canvasTitle">PCB 视图</div>
+        <div class="canvas-legend" id="canvasLegend"></div>
+        <div class="canvas-coords" id="canvasCoords">X: — mil | Y: — mil</div>
+        <div class="tooltip" id="canvasTooltip"></div>
+      </div>
+    </section>
+
+    <!-- Right Interactive Coaching Sidebar -->
+    <aside class="sidebar">
+      <div class="step-strip" id="sidebarTopStrip"></div>
+      <div class="sidebar-scroll" id="sidebarContent"></div>
+      <div class="sidebar-footer" id="sidebarFooter"></div>
+    </aside>
+  </main>
+</div>
+
+<script>
+// Injected by build_interactive_coach.py
+const COACH_DATA = /*__COACH_DATA_JSON__*/ {};
+
+const MIL_TO_MM = 0.0254;
+const HIGH_POWER_RE = /(HEAT|HEATER|MOTOR|LOAD_N|LOAD_P|PWR_OUT|VMOT|12V|24V|V_HEAT)/i;
+const MAIN_POWER_RE = /(^|\b|_)(\+?5V|VBUS|VCC|VBAT|VIN|USB_5V|5V0|5V_IN|5V_FUSED|5V_PROT)(\b|_|$)/i;
+const SEC_POWER_RE = /(^|\b|_)(\+?3V3|3\.3V|3V3_ANA|AVCC|AVDD|VDD|DVDD|VCC_3V3|V_3V3)(\b|_|$)/i;
+const SIG_OVERRIDE_RE = /(PWM|CTRL|GATE|EN\b|SIG|STAT|SCL|SDA|TX|RX|MOSI|MISO|CLK|CS|INT|ADC|SENSE|FB|RST|KEY|BTN)/i;
+const GND_RE = /(^|\b|_)(GND|AGND|DGND|PGND|VSS|0V|SHIELD)(\b|_|$)/i;
+
+function classifyNet(net) {
+  const n = (net || '').trim();
+  if (!n) return 'GND';
+  if (GND_RE.test(n)) return 'GND';
+  if (SIG_OVERRIDE_RE.test(n)) return 'SIG';
+  if (HIGH_POWER_RE.test(n) || MAIN_POWER_RE.test(n)) return '5V';
+  if (SEC_POWER_RE.test(n)) return '3V3';
+  return 'SIG';
+}
+
+const COLORS = {
+  bg: '#0e141b',
+  grid: '#151e29',
+  outline: '#c084fc',
+  mhFill: '#16202c',
+  mhRing: '#8ca3bf',
+  antFill: 'rgba(58, 56, 29, 0.72)',
+  antEdge: '#7d7a37',
+  antText: '#eab308',
+  pad5V: '#dc3838',
+  pad3V3: '#e67e22',
+  padSig: '#22b85a',
+  padGnd: '#5b6b7f',
+  rat5V: '#ef4444',
+  rat3V3: '#f59e0b',
+  ratSig: '#2da8d8',
+  routePad: '#9e1c1c',
+  routePadEdge: '#dc2626',
+  routePadGnd: '#4f5d70',
+  traceTop: '#ef4444',
+  traceBot: '#2563eb',
+  viaSigRing: '#4ade80',
+  viaGndRing: '#64748b',
+};
+
+const state = {
+  mode: COACH_DATA.mode || 'placement',
+  stepIdx: 0,
+  autoPlayTimer: null,
+  focusedDesignator: null,
+  focusedNet: null,
+  selectedIssueIdx: 0,
+  issueFilter: 'ALL',
+  auditDataset: 'before', // 'before' | 'after'
+  checks: {},
+  toggles: {
+    showRatsnest: true,
+    showZones: true,
+    showUnplaced: true,
+    showOrderBadges: true,
+    showTop: true,
+    showBot: true,
+    showVias: true,
+    showAuditOverlay: true,
+  },
+  cam: { scale: 0.3, cx: 2050, cy: 1700 },
+  animT: 1,
+  pulsePhase: 0,
+};
+
+const canvas = document.getElementById('pcbCanvas');
+const ctx = canvas.getContext('2d');
+let dpr = window.devicePixelRatio || 1;
+
+function activePcb() {
+  if (state.mode === 'audit' && state.auditDataset === 'after' && COACH_DATA.optimizedPcb) {
+    return COACH_DATA.optimizedPcb;
+  }
+  return COACH_DATA.pcb;
+}
+
+function activeAudit() {
+  if (state.mode === 'audit' && state.auditDataset === 'after' && COACH_DATA.optimizedAudit) {
+    return COACH_DATA.optimizedAudit;
+  }
+  return COACH_DATA.audit;
+}
+
+function computePcbBounds(pcb, includeUnplaced = false) {
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  const push = (x, y) => {
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return;
+    if (x < minX) minX = x;
+    if (x > maxX) maxX = x;
+    if (y < minY) minY = y;
+    if (y > maxY) maxY = y;
+  };
+  for (const poly of pcb.boardOutlines || []) for (const pt of poly) push(pt[0], pt[1]);
+  for (const seg of pcb.outlineSegments || []) for (const pt of seg) push(pt[0], pt[1]);
+  for (const c of pcb.components || []) {
+    if (!includeUnplaced && c.unplacedOnly) continue;
+    const bb = c.bbox;
+    if (bb && bb.length === 4) { push(bb[0], bb[1]); push(bb[2], bb[3]); }
+    for (const p of c.pads || []) push(p.x, p.y);
+    if (includeUnplaced && c.unplacedX != null) {
+      push(c.unplacedX - 180, c.unplacedY - 120);
+      push(c.unplacedX + 180, c.unplacedY + 120);
+    }
+  }
+  for (const tr of pcb.tracks || []) { push(tr.x1, tr.y1); push(tr.x2, tr.y2); }
+  if (!Number.isFinite(minX)) return [900, 950, 3200, 2480];
+  return [minX, minY, maxX, maxY];
+}
+
+function fitBoard(customBbox = null) {
+  const pcb = activePcb();
+  const [x1, y1, x2, y2] = customBbox || computePcbBounds(pcb, state.mode === 'placement' && state.toggles.showUnplaced);
+  const w = Math.max(400, x2 - x1);
+  const h = Math.max(300, y2 - y1);
+  const cw = canvas.clientWidth || 800;
+  const ch = canvas.clientHeight || 600;
+  state.cam.scale = Math.min(cw / (w * 1.16), ch / (h * 1.18));
+  state.cam.cx = (x1 + x2) / 2;
+  state.cam.cy = (y1 + y2) / 2;
+}
+
+function worldToScreen(wx, wy) {
+  const cw = canvas.clientWidth || 800;
+  const ch = canvas.clientHeight || 600;
+  return [
+    cw / 2 + (wx - state.cam.cx) * state.cam.scale,
+    ch / 2 - (wy - state.cam.cy) * state.cam.scale, // Y-up in PCB mil!
+  ];
+}
+
+function screenToWorld(sx, sy) {
+  const cw = canvas.clientWidth || 800;
+  const ch = canvas.clientHeight || 600;
+  return [
+    state.cam.cx + (sx - cw / 2) / state.cam.scale,
+    state.cam.cy - (sy - ch / 2) / state.cam.scale,
+  ];
+}
+
+function buildMstEdges(pts) {
+  const n = pts.length;
+  if (n < 2) return [];
+  const used = new Array(n).fill(false);
+  const parent = new Array(n).fill(-1);
+  const minD = new Array(n).fill(Infinity);
+  minD[0] = 0;
+  const edges = [];
+  for (let iter = 0; iter < n; iter++) {
+    let u = -1;
+    for (let i = 0; i < n; i++) if (!used[i] && (u === -1 || minD[i] < minD[u])) u = i;
+    used[u] = true;
+    if (parent[u] !== -1) edges.push([pts[parent[u]], pts[u]]);
+    for (let v = 0; v < n; v++) {
+      if (!used[v]) {
+        const d = Math.hypot(pts[u][0] - pts[v][0], pts[u][1] - pts[v][1]);
+        if (d < minD[v]) { minD[v] = d; parent[v] = u; }
+      }
+    }
+  }
+  return edges;
+}
+
+function getPlacementStatusMap() {
+  const steps = COACH_DATA.steps || [];
+  const placedSet = new Set();
+  const currentSet = new Set();
+  const stepOfComp = {};
+  for (let i = 0; i < steps.length; i++) {
+    const s = steps[i];
+    for (const des of s.components || []) {
+      if (!stepOfComp[des]) stepOfComp[des] = i + 1;
+      if (i < state.stepIdx) placedSet.add(des);
+      else if (i === state.stepIdx) currentSet.add(des);
+    }
+  }
+  return { placedSet, currentSet, stepOfComp };
+}
+
+function drawGrid() {
+  const cw = canvas.clientWidth, ch = canvas.clientHeight;
+  const [wx1, wy2] = screenToWorld(0, 0);
+  const [wx2, wy1] = screenToWorld(cw, ch);
+  let step = 100;
+  if (state.cam.scale * step < 26) step = 200;
+  if (state.cam.scale * step < 22) step = 500;
+  if (state.cam.scale * step > 140) step = 50;
+
+  ctx.strokeStyle = COLORS.grid;
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  for (let x = Math.floor(wx1 / step) * step; x <= wx2; x += step) {
+    const [sx] = worldToScreen(x, 0);
+    ctx.moveTo(sx, 0); ctx.lineTo(sx, ch);
+  }
+  for (let y = Math.floor(wy1 / step) * step; y <= wy2; y += step) {
+    const [, sy] = worldToScreen(0, y);
+    ctx.moveTo(0, sy); ctx.lineTo(cw, sy);
+  }
+  ctx.stroke();
+
+  // Subtle coordinate ruler labels along bottom/left
+  ctx.fillStyle = '#475569';
+  ctx.font = '10px ui-monospace, Consolas, monospace';
+  ctx.textAlign = 'center';
+  for (let x = Math.floor(wx1 / (step * 2)) * (step * 2); x <= wx2; x += step * 2) {
+    const [sx] = worldToScreen(x, 0);
+    if (sx > 40 && sx < cw - 40) ctx.fillText(String(Math.round(x)), sx, ch - 4);
+  }
+}
+
+function drawBoardBase(pcb, antennaStatus = '') {
+  // Outlines
+  ctx.strokeStyle = COLORS.outline;
+  ctx.lineWidth = 2.4;
+  for (const poly of pcb.boardOutlines || []) {
+    if (poly.length < 3) continue;
+    ctx.beginPath();
+    poly.forEach((pt, idx) => {
+      const [sx, sy] = worldToScreen(pt[0], pt[1]);
+      if (idx === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+    });
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(17, 25, 36, 0.55)';
+    ctx.fill();
+    ctx.stroke();
+  }
+  for (const seg of pcb.outlineSegments || []) {
+    if (seg.length !== 2) continue;
+    const [x1, y1] = worldToScreen(seg[0][0], seg[0][1]);
+    const [x2, y2] = worldToScreen(seg[1][0], seg[1][1]);
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+  }
+
+  // Mounting Holes
+  for (const mh of pcb.mountingHoles || []) {
+    const [sx, sy] = worldToScreen(mh.x, mh.y);
+    const rOut = ((mh.outerDiameter || 160) / 2) * state.cam.scale;
+    const rIn = ((mh.holeDiameter || 120) / 2) * state.cam.scale;
+    const rKeep = rOut * 1.45;
+
+    // Screw-head keepout halo in placement mode
+    if (state.mode === 'placement' && state.stepIdx === 0) {
+      ctx.save();
+      ctx.setLineDash([4, 4]);
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.65)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.arc(sx, sy, rKeep, 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
+    }
+
+    ctx.fillStyle = COLORS.mhFill;
+    ctx.strokeStyle = COLORS.mhRing;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.arc(sx, sy, rOut, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+    ctx.fillStyle = COLORS.bg;
+    ctx.beginPath(); ctx.arc(sx, sy, rIn, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+    ctx.fillStyle = '#e2e8f0';
+    ctx.font = `bold ${Math.max(8, Math.min(12, rIn * 0.55))}px sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(mh.name || 'MH', sx, sy);
+  }
+
+  // Antenna Keepouts
+  const azList = pcb.antennaKeepouts || (COACH_DATA.audit && COACH_DATA.audit.antennaZones) || [];
+  for (const az of azList) {
+    const [x1, y1, x2, y2] = az.bbox;
+    const [sx1, sy1] = worldToScreen(x1, y2);
+    const [sx2, sy2] = worldToScreen(x2, y1);
+    const isViol = state.mode === 'audit' && state.auditDataset === 'before' && antennaStatus.includes('VIOLATION');
+    ctx.save();
+    ctx.fillStyle = isViol ? 'rgba(220, 38, 38, 0.25)' : COLORS.antFill;
+    ctx.strokeStyle = isViol ? '#ff3b3b' : COLORS.antEdge;
+    ctx.setLineDash([6, 4]);
+    ctx.lineWidth = isViol ? 2 : 1.4;
+    ctx.fillRect(sx1, sy1, sx2 - sx1, sy2 - sy1);
+    ctx.strokeRect(sx1, sy1, sx2 - sx1, sy2 - sy1);
+
+    if (isViol) {
+      ctx.beginPath();
+      for (let hx = sx1 - (sy2 - sy1); hx < sx2; hx += 12) {
+        ctx.moveTo(Math.max(sx1, hx), sy2);
+        ctx.lineTo(Math.min(sx2, hx + (sy2 - sy1)), sy1);
+      }
+      ctx.strokeStyle = 'rgba(255, 60, 60, 0.45)';
+      ctx.setLineDash([]);
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    ctx.fillStyle = isViol ? '#fecaca' : COLORS.antText;
+    ctx.font = `bold ${Math.max(9, Math.min(13, state.cam.scale * 34))}px sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const lbl = antennaStatus ? `ANTENNA KEEPOUT (${antennaStatus})` : 'ANTENNA KEEPOUT';
+    ctx.fillText(lbl, (sx1 + sx2) / 2, (sy1 + sy2) / 2);
+  }
+}
+
+function drawUnplacedTray(pcb, placedSet, currentSet) {
+  if (!state.toggles.showUnplaced) return;
+  let tx1 = Infinity, ty1 = Infinity, tx2 = -Infinity, ty2 = -Infinity;
+  let count = 0;
+  for (const c of pcb.components || []) {
+    const des = c.designator || '';
+    if (placedSet.has(des) || currentSet.has(des)) continue;
+    if (c.unplacedX == null || c.unplacedY == null) continue;
+    count++;
+    const bw = c.bbox ? (c.bbox[2] - c.bbox[0]) / 2 : 60;
+    const bh = c.bbox ? (c.bbox[3] - c.bbox[1]) / 2 : 60;
+    tx1 = Math.min(tx1, c.unplacedX - bw - 40);
+    tx2 = Math.max(tx2, c.unplacedX + bw + 40);
+    ty1 = Math.min(ty1, c.unplacedY - bh - 40);
+    ty2 = Math.max(ty2, c.unplacedY + bh + 90);
+  }
+  if (count === 0 || !Number.isFinite(tx1)) return;
+  const [sx1, sy1] = worldToScreen(tx1, ty2);
+  const [sx2, sy2] = worldToScreen(tx2, ty1);
+
+  ctx.save();
+  ctx.fillStyle = 'rgba(21, 29, 41, 0.55)';
+  ctx.strokeStyle = '#334155';
+  ctx.setLineDash([6, 4]);
+  ctx.lineWidth = 1.2;
+  ctx.fillRect(sx1, sy1, sx2 - sx1, sy2 - sy1);
+  ctx.strokeRect(sx1, sy1, sx2 - sx1, sy2 - sy1);
+  ctx.restore();
+
+  ctx.fillStyle = '#94a3b8';
+  ctx.font = 'bold 11.5px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(`待放置元件区（剩余 ${count} 个）`, (sx1 + sx2) / 2, sy1 + 16);
+}
+
+function getAnimatedCompOffset(comp, isCurrent, isPlaced) {
+  if (state.mode !== 'placement') return [0, 0, 1];
+  if (isPlaced) return [0, 0, 1];
+  if (isCurrent) {
+    // Ease from unplaced tray position into board position!
+    const t = 1 - Math.pow(1 - state.animT, 3);
+    if (comp.unplacedX != null && comp.unplacedY != null) {
+      return [(comp.unplacedX - comp.x) * (1 - t), (comp.unplacedY - comp.y) * (1 - t), 1];
+    }
+    return [0, 0, 1];
+  }
+  // Future component: sit in unplaced tray if toggle on, else hidden
+  if (state.toggles.showUnplaced && comp.unplacedX != null && comp.unplacedY != null) {
+    return [comp.unplacedX - comp.x, comp.unplacedY - comp.y, 0.45];
+  }
+  return [0, 0, 0];
+}
+
+function drawComponents(pcb, placementStatus) {
+  const renderedPads = [];
+  const { placedSet, currentSet, stepOfComp } = placementStatus || { placedSet: new Set(), currentSet: new Set(), stepOfComp: {} };
+
+  for (const comp of pcb.components || []) {
+    const des = comp.designator || '';
+    const isPlaced = state.mode !== 'placement' || placedSet.has(des);
+    const isCurrent = state.mode === 'placement' && currentSet.has(des);
+    const [dx, dy, alpha] = getAnimatedCompOffset(comp, isCurrent, isPlaced);
+    if (alpha <= 0.01) continue;
+
+    const isFocused = state.focusedDesignator === des;
+    const isMajor = /^(U1|USB)/i.test(des) || (comp.pads || []).length >= 12;
+
+    ctx.save();
+    ctx.globalAlpha = alpha;
+
+    // Courtyard box
+    if (comp.bbox && comp.bbox.length === 4) {
+      const [bx1, by1, bx2, by2] = comp.bbox;
+      const [sx1, sy1] = worldToScreen(bx1 + dx, by2 + dy);
+      const [sx2, sy2] = worldToScreen(bx2 + dx, by1 + dy);
+      const bw = sx2 - sx1, bh = sy2 - sy1;
+
+      if (isCurrent || isFocused) {
+        const pulse = 0.55 + 0.45 * Math.sin(state.pulsePhase * 4);
+        ctx.shadowColor = isFocused ? '#f59e0b' : '#38bdf8';
+        ctx.shadowBlur = 12 * pulse;
+        ctx.fillStyle = isMajor ? 'rgba(22, 58, 82, 0.85)' : 'rgba(52, 43, 25, 0.85)';
+        ctx.strokeStyle = isFocused ? '#fbbf24' : '#38bdf8';
+        ctx.lineWidth = 2.0;
+        ctx.fillRect(sx1, sy1, bw, bh);
+        ctx.strokeRect(sx1, sy1, bw, bh);
+        ctx.shadowBlur = 0;
+      } else if (state.mode === 'placement') {
+        ctx.fillStyle = isMajor ? 'rgba(22, 48, 66, 0.65)' : 'rgba(44, 36, 25, 0.65)';
+        ctx.strokeStyle = isMajor ? '#2b4d63' : '#473c2c';
+        ctx.lineWidth = 1;
+        ctx.fillRect(sx1, sy1, bw, bh);
+        ctx.strokeRect(sx1, sy1, bw, bh);
+      } else {
+        ctx.save();
+        ctx.setLineDash([2, 3]);
+        ctx.strokeStyle = '#64748b';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(sx1, sy1, bw, bh);
+        ctx.restore();
+      }
+    }
+
+    // Pads
+    for (const p of comp.pads || []) {
+      const px = p.x + dx, py = p.y + dy;
+      let pw = Math.max(18, p.width || 32);
+      let ph = Math.max(18, p.height || 32);
+      if (Math.round(Math.abs(p.rotation || 0)) % 180 === 90) [pw, ph] = [ph, pw];
+      const [sx, sy] = worldToScreen(px, py);
+      const sw = pw * state.cam.scale;
+      const sh = ph * state.cam.scale;
+      const role = classifyNet(p.net);
+      const isNetHit = state.focusedNet && p.net === state.focusedNet;
+
+      let fc, ec;
+      if (state.mode === 'placement') {
+        fc = role === '5V' ? COLORS.pad5V : (role === '3V3' ? COLORS.pad3V3 : (role === 'SIG' ? COLORS.padSig : COLORS.padGnd));
+        ec = isNetHit ? '#ffffff' : '#cbd5e1';
+      } else {
+        fc = role === 'GND' ? COLORS.routePadGnd : COLORS.routePad;
+        ec = isNetHit ? '#ffffff' : (role === 'GND' ? '#708299' : COLORS.routePadEdge);
+      }
+
+      ctx.fillStyle = fc;
+      ctx.strokeStyle = ec;
+      ctx.lineWidth = isNetHit ? 2.2 : 0.8;
+      const shape = (p.shape || 'RECT').toUpperCase();
+      if (shape === 'ELLIPSE' || shape === 'CIRCLE' || shape === 'ROUND') {
+        const r = Math.max(sw, sh) / 2;
+        ctx.beginPath(); ctx.arc(sx, sy, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      } else {
+        ctx.fillRect(sx - sw / 2, sy - sh / 2, sw, sh);
+        ctx.strokeRect(sx - sw / 2, sy - sh / 2, sw, sh);
+      }
+
+      if (isPlaced || isCurrent) {
+        renderedPads.push({ des, net: p.net || '', num: p.number || '', x: px, y: py, sx, sy, r: Math.max(sw, sh, 10) / 2 });
+      }
+    }
+
+    // Designator label
+    const lx = comp.bbox ? (comp.bbox[0] + comp.bbox[2]) / 2 + dx : comp.x + dx;
+    const ly = comp.bbox ? (comp.bbox[1] + comp.bbox[3]) / 2 + dy : comp.y + dy;
+    const [lsx, lsy] = worldToScreen(lx, ly);
+    ctx.fillStyle = isCurrent ? '#ffffff' : '#e2e8f0';
+    ctx.font = `bold ${Math.max(9, Math.min(13, state.cam.scale * (isMajor ? 34 : 28)))}px sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(des, lsx, lsy);
+
+    // Step order badge on placed/current components
+    if (state.mode === 'placement' && state.toggles.showOrderBadges && (isPlaced || isCurrent) && stepOfComp[des]) {
+      const bx = (comp.bbox ? comp.bbox[2] : comp.x + 30) + dx;
+      const by = (comp.bbox ? comp.bbox[3] : comp.y + 30) + dy;
+      const [bsx, bsy] = worldToScreen(bx, by);
+      ctx.fillStyle = isCurrent ? '#0284c7' : '#334155';
+      ctx.strokeStyle = isCurrent ? '#7dd3fc' : '#64748b';
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.arc(bsx, bsy, 8, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 9.5px sans-serif';
+      ctx.fillText(String(stepOfComp[des]), bsx, bsy + 0.5);
+    }
+
+    ctx.restore();
+  }
+  return renderedPads;
+}
+
+function drawRatsnest(renderedPads) {
+  if (!state.toggles.showRatsnest) return;
+  const byNet = {};
+  for (const p of renderedPads) {
+    if (!p.net || classifyNet(p.net) === 'GND') continue;
+    if (!byNet[p.net]) byNet[p.net] = [];
+    byNet[p.net].push([p.x, p.y]);
+  }
+  for (const [net, pts] of Object.entries(byNet)) {
+    if (pts.length < 2) continue;
+    const role = classifyNet(net);
+    const isHit = state.focusedNet === net;
+    ctx.strokeStyle = isHit ? '#ffffff' : (role === '5V' ? COLORS.rat5V : (role === '3V3' ? COLORS.rat3V3 : COLORS.ratSig));
+    ctx.lineWidth = isHit ? 2.4 : (role === 'SIG' ? 1.3 : 1.7);
+    ctx.globalAlpha = isHit ? 1.0 : 0.85;
+    for (const [p1, p2] of buildMstEdges(pts)) {
+      const [sx1, sy1] = worldToScreen(p1[0], p1[1]);
+      const [sx2, sy2] = worldToScreen(p2[0], p2[1]);
+      ctx.beginPath(); ctx.moveTo(sx1, sy1); ctx.lineTo(sx2, sy2); ctx.stroke();
+    }
+  }
+  ctx.globalAlpha = 1;
+}
+
+function drawPlacementZonesAndSightlines() {
+  const steps = COACH_DATA.steps || [];
+  if (state.toggles.showZones) {
+    for (let i = 0; i <= state.stepIdx && i < steps.length; i++) {
+      const z = steps[i].zone;
+      if (!z || !z.bbox) continue;
+      const isCur = i === state.stepIdx;
+      const [sx1, sy1] = worldToScreen(z.bbox[0], z.bbox[3]);
+      const [sx2, sy2] = worldToScreen(z.bbox[2], z.bbox[1]);
+      const col = z.color || '#38bdf8';
+      ctx.save();
+      ctx.fillStyle = col;
+      ctx.globalAlpha = isCur ? 0.14 : 0.05;
+      ctx.fillRect(sx1, sy1, sx2 - sx1, sy2 - sy1);
+      ctx.globalAlpha = isCur ? 0.9 : 0.35;
+      ctx.strokeStyle = col;
+      ctx.setLineDash([6, 4]);
+      ctx.lineWidth = isCur ? 2 : 1;
+      ctx.strokeRect(sx1, sy1, sx2 - sx1, sy2 - sy1);
+      ctx.restore();
+
+      if (z.label && isCur) {
+        ctx.save();
+        ctx.font = 'bold 11px sans-serif';
+        const tw = ctx.measureText(z.label).width + 16;
+        ctx.fillStyle = col;
+        ctx.fillRect(sx1 + 4, sy1 + 4, tw, 18);
+        ctx.fillStyle = '#090d13';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(z.label, sx1 + 12, sy1 + 13);
+        ctx.restore();
+      }
+    }
+  }
+
+  // Current step pin-alignment sightlines / callouts
+  const cur = steps[state.stepIdx];
+  if (cur && cur.sightlines) {
+    cur.sightlines.forEach((sl, sIdx) => {
+      const [sx1, sy1] = worldToScreen(sl.from[0], sl.from[1]);
+      const [sx2, sy2] = worldToScreen(sl.to[0], sl.to[1]);
+      ctx.save();
+      ctx.strokeStyle = '#fbbf24';
+      ctx.setLineDash([5, 4]);
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(sx1, sy1); ctx.lineTo(sx2, sy2); ctx.stroke();
+      ctx.fillStyle = '#fbbf24';
+      ctx.beginPath(); ctx.arc(sx2, sy2, 4, 0, Math.PI * 2); ctx.fill();
+      if (sl.label) {
+        const dyOff = (sl.offsetY != null) ? sl.offsetY : (sIdx % 2 === 0 ? -24 : 26);
+        const mx = (sx1 + sx2) / 2, my = (sy1 + sy2) / 2 + dyOff;
+        ctx.font = 'bold 11px sans-serif';
+        const tw = ctx.measureText(sl.label).width + 12;
+        ctx.fillStyle = 'rgba(245, 158, 11, 0.94)';
+        ctx.fillRect(mx - tw / 2, my - 9, tw, 18);
+        ctx.fillStyle = '#090d13';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(sl.label, mx, my);
+      }
+      ctx.restore();
+    });
+  }
+}
+
+function drawTracksAndVias(pcb) {
+  const tracks = pcb.tracks || [];
+  const drawLayer = (layerId, col) => {
+    ctx.strokeStyle = col;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    for (const tr of tracks) {
+      if (Number(tr.layer) !== layerId) continue;
+      const [sx1, sy1] = worldToScreen(tr.x1, tr.y1);
+      const [sx2, sy2] = worldToScreen(tr.x2, tr.y2);
+      ctx.lineWidth = Math.max(1.5, (tr.width || 10) * state.cam.scale);
+      ctx.beginPath(); ctx.moveTo(sx1, sy1); ctx.lineTo(sx2, sy2); ctx.stroke();
+    }
+  };
+  if (state.toggles.showBot) drawLayer(2, COLORS.traceBot);
+  if (state.toggles.showTop) drawLayer(1, COLORS.traceTop);
+
+  if (state.toggles.showVias) {
+    for (const v of pcb.vias || []) {
+      const [sx, sy] = worldToScreen(v.x, v.y);
+      const isGnd = classifyNet(v.net) === 'GND';
+      const rOut = Math.max(4.5, ((v.diameter || 24) / 2) * state.cam.scale * 1.15);
+      const rIn = Math.max(1.8, ((v.holeDiameter || 12) / 2) * state.cam.scale * 0.9);
+      ctx.fillStyle = isGnd ? '#1e293b' : '#0f172a';
+      ctx.strokeStyle = isGnd ? COLORS.viaGndRing : COLORS.viaSigRing;
+      ctx.lineWidth = isGnd ? 1.5 : 2.2;
+      ctx.beginPath(); ctx.arc(sx, sy, rOut, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = COLORS.bg;
+      ctx.beginPath(); ctx.arc(sx, sy, rIn, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+}
+
+function getFilteredIssues() {
+  const audit = activeAudit();
+  if (!audit) return [];
+  const rank = { CRITICAL: 0, WARNING: 1, INFO: 2 };
+  const all = [...(audit.issues || [])].sort((a, b) => (rank[a.severity] ?? 9) - (rank[b.severity] ?? 9));
+  if (state.issueFilter === 'ALL') return all;
+  return all.filter(i => i.severity === state.issueFilter);
+}
+
+function drawAuditOverlays() {
+  if (!state.toggles.showAuditOverlay) return;
+  const issues = getFilteredIssues();
+  const sel = issues[state.selectedIssueIdx];
+
+  for (let idx = 0; idx < issues.length; idx++) {
+    const iss = issues[idx];
+    const isSel = sel && sel.id === iss.id;
+    const loc = iss.location || {};
+    const pulse = isSel ? (0.65 + 0.35 * Math.sin(state.pulsePhase * 5)) : 1;
+
+    ctx.save();
+    ctx.globalAlpha = isSel ? 1 : 0.65;
+
+    if (iss.category === 'POWER_WIDTH' && loc.segments) {
+      ctx.strokeStyle = '#ff00cc';
+      ctx.lineCap = 'round';
+      for (const s of loc.segments) {
+        const [sx1, sy1] = worldToScreen(s[0], s[1]);
+        const [sx2, sy2] = worldToScreen(s[2], s[3]);
+        ctx.lineWidth = isSel ? 10 : 6;
+        ctx.globalAlpha = isSel ? 0.55 * pulse : 0.25;
+        ctx.beginPath(); ctx.moveTo(sx1, sy1); ctx.lineTo(sx2, sy2); ctx.stroke();
+      }
+    } else if (iss.category === 'LONG_DETOUR' && loc.segments) {
+      ctx.strokeStyle = '#facc15';
+      ctx.setLineDash([7, 5]);
+      ctx.lineWidth = isSel ? 5 : 3;
+      for (const s of loc.segments) {
+        const [sx1, sy1] = worldToScreen(s[0], s[1]);
+        const [sx2, sy2] = worldToScreen(s[2], s[3]);
+        ctx.beginPath(); ctx.moveTo(sx1, sy1); ctx.lineTo(sx2, sy2); ctx.stroke();
+      }
+    } else if (iss.category === 'DECOUPLING_DISTANCE' && loc.x != null && loc.target_x != null) {
+      const [sx1, sy1] = worldToScreen(loc.x, loc.y);
+      const [sx2, sy2] = worldToScreen(loc.target_x, loc.target_y);
+      ctx.strokeStyle = '#f59e0b';
+      ctx.setLineDash([6, 4]);
+      ctx.lineWidth = isSel ? 3 : 2;
+      ctx.beginPath(); ctx.moveTo(sx1, sy1); ctx.lineTo(sx2, sy2); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.beginPath(); ctx.arc(sx1, sy1, isSel ? 16 : 11, 0, Math.PI * 2); ctx.stroke();
+    } else if (iss.category === 'CORNER_ANGLE' && loc.x != null) {
+      const pts = loc.markers || [[loc.x, loc.y]];
+      ctx.strokeStyle = '#ff3b5c';
+      ctx.lineWidth = isSel ? 2.5 : 1.5;
+      for (const pt of pts) {
+        const [sx, sy] = worldToScreen(pt[0], pt[1]);
+        ctx.beginPath(); ctx.arc(sx, sy, isSel ? 13 : 9, 0, Math.PI * 2); ctx.stroke();
+      }
+    } else if (loc.x != null && iss.category !== 'DRC_ERROR') {
+      const [sx, sy] = worldToScreen(loc.x, loc.y);
+      ctx.strokeStyle = '#fb7185';
+      ctx.setLineDash([3, 3]);
+      ctx.lineWidth = isSel ? 2.5 : 1.5;
+      ctx.beginPath(); ctx.arc(sx, sy, isSel ? 16 : 10, 0, Math.PI * 2); ctx.stroke();
+    }
+
+    // Selected issue prominent focus target ring
+    if (isSel && loc.x != null) {
+      const [sx, sy] = worldToScreen(loc.x, loc.y);
+      ctx.globalAlpha = 1;
+      ctx.setLineDash([]);
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 2.4;
+      ctx.beginPath(); ctx.arc(sx, sy, 20 + 6 * pulse, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = '#38bdf8';
+      ctx.font = 'bold 11.5px sans-serif';
+      const tag = `[${iss.id}] ${iss.title}`;
+      const tw = ctx.measureText(tag).width + 14;
+      ctx.fillRect(sx - tw / 2, sy - 38, tw, 20);
+      ctx.fillStyle = '#090d13';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(tag, sx, sy - 28);
+    }
+
+    ctx.restore();
+  }
+}
+
+let lastRenderedPads = [];
+
+function renderFrame() {
+  const cw = canvas.clientWidth, ch = canvas.clientHeight;
+  if (canvas.width !== Math.floor(cw * dpr) || canvas.height !== Math.floor(ch * dpr)) {
+    canvas.width = Math.floor(cw * dpr);
+    canvas.height = Math.floor(ch * dpr);
+  }
+  ctx.save();
+  ctx.scale(dpr, dpr);
+  ctx.fillStyle = COLORS.bg;
+  ctx.fillRect(0, 0, cw, ch);
+
+  drawGrid();
+  const pcb = activePcb();
+  const audit = activeAudit();
+
+  let antStatus = '';
+  if (state.mode === 'audit') {
+    const antIssues = ((audit && audit.issues) || []).filter(i => i.category === 'ANTENNA_KEEPOUT');
+    antStatus = antIssues.length > 0 ? 'VIOLATION!' : '0 traces';
+  }
+
+  drawBoardBase(pcb, antStatus);
+
+  if (state.mode === 'placement') {
+    const pStatus = getPlacementStatusMap();
+    drawUnplacedTray(pcb, pStatus.placedSet, pStatus.currentSet);
+    drawPlacementZonesAndSightlines();
+    lastRenderedPads = drawComponents(pcb, pStatus);
+    drawRatsnest(lastRenderedPads);
+  } else {
+    lastRenderedPads = drawComponents(pcb, null);
+    drawTracksAndVias(pcb);
+    drawAuditOverlays();
+  }
+
+  ctx.restore();
+}
+
+function tickAnim(now) {
+  state.pulsePhase = now * 0.001;
+  if (state.animT < 1) {
+    state.animT = Math.min(1, state.animT + 0.055);
+  }
+  renderFrame();
+  requestAnimationFrame(tickAnim);
+}
+
+// ---------- UI Rendering (Placement Mode vs. Audit Mode) ----------
+
+function renderToolbar() {
+  const el = document.getElementById('toolbarToggles');
+  const defs = state.mode === 'placement'
+    ? [
+        ['showRatsnest', '飞线 (Ratsnest)'],
+        ['showZones', '功能分区框'],
+        ['showOrderBadges', '摆放顺序角标'],
+        ['showUnplaced', '待放置元件区'],
+      ]
+    : [
+        ['showTop', 'Top 层 (红)'],
+        ['showBot', 'Bottom 层 (蓝)'],
+        ['showVias', '过孔 (绿环/灰环)'],
+        ['showAuditOverlay', '问题诊断标注'],
+      ];
+
+  el.innerHTML = defs.map(([key, label]) => {
+    const chk = state.toggles[key] ? 'checked' : '';
+    return `<label class="toggle-chip ${chk}"><input type="checkbox" data-toggle="${key}" ${chk} />${label}</label>`;
+  }).join('');
+
+  el.querySelectorAll('input[data-toggle]').forEach(inp => {
+    inp.addEventListener('change', e => {
+      state.toggles[e.target.dataset.toggle] = e.target.checked;
+      e.target.parentElement.classList.toggle('checked', e.target.checked);
+      if (e.target.dataset.toggle === 'showUnplaced') fitBoard();
+    });
+  });
+
+  const legend = document.getElementById('canvasLegend');
+  if (state.mode === 'placement') {
+    legend.innerHTML = `
+      <span><i class="dot" style="background:${COLORS.pad5V}"></i>5V 主电源</span>
+      <span><i class="dot" style="background:${COLORS.pad3V3}"></i>3.3V 电源</span>
+      <span><i class="dot" style="background:${COLORS.padSig}"></i>信号焊盘 / 青色飞线</span>
+      <span><i class="dot" style="background:${COLORS.padGnd}"></i>GND 地</span>
+    `;
+  } else {
+    legend.innerHTML = `
+      <span><i class="dot" style="background:${COLORS.traceTop}"></i>顶层走线 (TOP)</span>
+      <span><i class="dot" style="background:${COLORS.traceBot}"></i>底层走线 (BOTTOM)</span>
+      <span><i class="dot dot-round" style="border:2px solid ${COLORS.viaSigRing}"></i>信号过孔</span>
+      <span><i class="dot dot-round" style="border:2px solid ${COLORS.viaGndRing}"></i>GND 地孔</span>
+    `;
+  }
+}
+
+function goStep(idx, animate = true) {
+  const steps = COACH_DATA.steps || [];
+  if (!steps.length) return;
+  state.stepIdx = Math.max(0, Math.min(steps.length - 1, idx));
+  state.focusedDesignator = null;
+  state.focusedNet = null;
+  state.animT = animate ? 0 : 1;
+  renderPlacementSidebar();
+}
+
+function renderPlacementSidebar() {
+  const steps = COACH_DATA.steps || [];
+  const step = steps[state.stepIdx] || {};
+
+  document.getElementById('hdrTitle').textContent = COACH_DATA.projectTitle || 'PCB 布局教学';
+  document.getElementById('hdrSub').textContent = COACH_DATA.subtitle || '从原理图到引脚对齐布局 · 交互式步骤私教';
+  const pill = document.getElementById('stageBadge');
+  pill.className = 'stage-pill placement';
+  pill.textContent = `阶段 A · 布局教学（${state.stepIdx + 1}/${steps.length}）`;
+
+  document.getElementById('canvasTitle').textContent = `第 ${step.step || state.stepIdx + 1} 步：${step.title || ''}`;
+
+  // Top action buttons
+  const topAct = document.getElementById('topActions');
+  topAct.innerHTML = `
+    <button class="btn ${state.autoPlayTimer ? 'btn-active' : ''}" id="btnAutoPlay">${state.autoPlayTimer ? '⏸ 暂停演示' : '▶ 自动演示'}</button>
+    <button class="btn" id="btnShowAll">全部摆完预览</button>
+  `;
+  document.getElementById('btnAutoPlay').onclick = () => {
+    if (state.autoPlayTimer) {
+      clearInterval(state.autoPlayTimer);
+      state.autoPlayTimer = null;
+    } else {
+      if (state.stepIdx >= steps.length - 1) goStep(0, true);
+      state.autoPlayTimer = setInterval(() => {
+        if (state.stepIdx < steps.length - 1) goStep(state.stepIdx + 1, true);
+        else { clearInterval(state.autoPlayTimer); state.autoPlayTimer = null; renderPlacementSidebar(); }
+      }, 2800);
+    }
+    renderPlacementSidebar();
+  };
+  document.getElementById('btnShowAll').onclick = () => goStep(steps.length - 1, false);
+
+  // Step timeline strip
+  const strip = document.getElementById('sidebarTopStrip');
+  strip.innerHTML = steps.map((s, i) => {
+    const cls = i === state.stepIdx ? 'active' : (i < state.stepIdx ? 'done' : '');
+    return `<button class="step-dot ${cls}" data-step="${i}" title="${s.title}">${s.badge || (i + 1)}</button>`;
+  }).join('');
+  strip.querySelectorAll('.step-dot').forEach(b => {
+    b.onclick = () => goStep(Number(b.dataset.step), true);
+  });
+
+  // Main tutorial content
+  const compsHtml = (step.components || []).length
+    ? `<div class="comp-chips">${step.components.map(d => `<span class="comp-chip ${state.focusedDesignator === d ? 'focused' : ''}" data-des="${d}">${d}</span>`).join('')}</div>`
+    : `<div style="font-size:12px;color:#94a3b8;margin-top:6px;">${step.emptyNote || '本步为结构约束 / 全局飞线微调步骤（可在左侧画布点击任意器件查看飞线）'}</div>`;
+
+  const checklist = step.checklist || [];
+  const checkHtml = checklist.map((txt, ci) => {
+    const key = `${state.stepIdx}_${ci}`;
+    const chk = state.checks[key] ? 'checked' : '';
+    return `<label class="checklist-item"><input type="checkbox" data-chk="${key}" ${chk} /><span>${txt}</span></label>`;
+  }).join('');
+
+  document.getElementById('sidebarContent').innerHTML = `
+    <div class="notice-banner">
+      💡 当前工程尚未布线，仅开启 <strong>布局教学模式</strong>。请先按步骤摆放元件并对齐引脚飞线；待你在嘉立创EDA连好线后，再让 AI 检测走线与 DRC。
+    </div>
+
+    <div class="step-hero">
+      <div class="step-kicker">STEP ${step.step || state.stepIdx + 1} OF ${steps.length} · 点击元件标签可在画布高亮定位</div>
+      <h2 class="step-title">${step.badge || ''} ${step.title || ''}</h2>
+      ${compsHtml}
+    </div>
+
+    <div class="card">
+      <div class="card-title">📌 摆在哪里（位置与朝向）</div>
+      <p>${step.where || ''}</p>
+    </div>
+
+    <div class="card">
+      <div class="card-title">💡 为什么要摆在这里（底层原因）</div>
+      <p>${step.why || ''}</p>
+    </div>
+
+    <div class="card">
+      <div class="card-title">⌨️ 嘉立创 EDA 实操步骤</div>
+      <ol>${(step.how || []).map(x => `<li>${x}</li>`).join('')}</ol>
+    </div>
+
+    ${step.pitfalls ? `<div class="card pitfall-card"><div class="card-title">⚠️ 新手最容易踩的坑</div><p>${step.pitfalls}</p></div>` : ''}
+
+    ${checklist.length ? `<div class="card"><div class="card-title">✅ 本步完成自检</div>${checkHtml}</div>` : ''}
+  `;
+
+  document.querySelectorAll('.comp-chip[data-des]').forEach(el => {
+    el.onclick = () => {
+      const des = el.dataset.des;
+      state.focusedDesignator = (state.focusedDesignator === des) ? null : des;
+      const c = (activePcb().components || []).find(x => x.designator === des);
+      if (c && state.focusedDesignator) {
+        state.cam.cx = c.x;
+        state.cam.cy = c.y;
+        state.cam.scale = Math.max(state.cam.scale, 0.52);
+      }
+      renderPlacementSidebar();
+    };
+  });
+
+  document.querySelectorAll('input[data-chk]').forEach(inp => {
+    inp.onchange = e => { state.checks[e.target.dataset.chk] = e.target.checked; };
+  });
+
+  // Footer Prev/Next
+  const foot = document.getElementById('sidebarFooter');
+  foot.innerHTML = `
+    <button class="btn" id="btnPrev" ${state.stepIdx === 0 ? 'disabled' : ''}>← 上一步</button>
+    <span style="font-size:12px;color:#94a3b8;">键盘 ← / → 可切换步骤</span>
+    <button class="btn btn-primary" id="btnNext">${state.stepIdx === steps.length - 1 ? '🎉 已到最后一步' : '下一步 →'}</button>
+  `;
+  document.getElementById('btnPrev').onclick = () => goStep(state.stepIdx - 1, true);
+  document.getElementById('btnNext').onclick = () => {
+    if (state.stepIdx < steps.length - 1) goStep(state.stepIdx + 1, true);
+  };
+}
+
+function renderAuditSidebar() {
+  const audit = activeAudit() || { score: 0, metrics: {}, issues: [] };
+  const m = audit.metrics || {};
+  const hasOpt = Boolean(COACH_DATA.optimizedPcb && COACH_DATA.optimizedAudit);
+
+  document.getElementById('hdrTitle').textContent = COACH_DATA.projectTitle || (audit.pcbName + ' — 走线体检报告');
+  document.getElementById('hdrSub').textContent = `实测走线与 DRC 体检工作台（点击问题项可直接在板图定位）`;
+
+  const pill = document.getElementById('stageBadge');
+  if (state.auditDataset === 'after') {
+    pill.className = 'stage-pill verified';
+    pill.textContent = `阶段 B · 优化验收版`;
+  } else {
+    pill.className = 'stage-pill audit';
+    pill.textContent = `阶段 B · 走线体检 (Score ${audit.score}/100)`;
+  }
+
+  const topAct = document.getElementById('topActions');
+  if (hasOpt) {
+    topAct.innerHTML = `
+      <button class="btn ${state.auditDataset === 'before' ? 'btn-active' : ''}" id="btnBefore">🔍 初版问题版</button>
+      <button class="btn ${state.auditDataset === 'after' ? 'btn-green' : ''}" id="btnAfter">✨ 优化验收版</button>
+    `;
+    document.getElementById('btnBefore').onclick = () => { state.auditDataset = 'before'; state.selectedIssueIdx = 0; renderAuditSidebar(); };
+    document.getElementById('btnAfter').onclick = () => { state.auditDataset = 'after'; state.selectedIssueIdx = 0; renderAuditSidebar(); };
+  } else {
+    topAct.innerHTML = '';
+  }
+
+  const beforeM = (COACH_DATA.audit && COACH_DATA.audit.metrics) || {};
+  const trackDelta = (hasOpt && state.auditDataset === 'after' && beforeM.track_length_mm)
+    ? `较初版 ${beforeM.track_length_mm}mm 缩短 ${(((beforeM.track_length_mm - m.track_length_mm) / beforeM.track_length_mm) * 100).toFixed(1)}%`
+    : `顶层 ${m.top_track_mm || 0}mm / 底层 ${m.bottom_track_mm || 0}mm`;
+
+  document.getElementById('canvasTitle').textContent = state.auditDataset === 'after' && hasOpt
+    ? `VERIFIED ${audit.pcbName} | Track=${m.track_length_mm}mm (was ${beforeM.track_length_mm}mm) | SigVias=${m.signal_vias} (was ${beforeM.signal_vias}) | GND Vias=${m.gnd_vias}`
+    : `AUDIT ${audit.pcbName} | Score=${audit.score}/100 | Track=${m.track_length_mm}mm | Critical=${m.critical_count} Warn=${m.warning_count}`;
+
+  // Top strip: Filter pills
+  const strip = document.getElementById('sidebarTopStrip');
+  const filters = [
+    ['ALL', `全部 (${(audit.issues || []).length})`],
+    ['CRITICAL', `严重 (${m.critical_count || 0})`],
+    ['WARNING', `警告 (${m.warning_count || 0})`],
+    ['INFO', `建议 (${m.info_count || 0})`],
+  ];
+  strip.innerHTML = filters.map(([k, lbl]) =>
+    `<button class="filter-pill ${state.issueFilter === k ? 'active' : ''}" data-f="${k}">${lbl}</button>`
+  ).join('');
+  strip.querySelectorAll('.filter-pill').forEach(b => {
+    b.onclick = () => { state.issueFilter = b.dataset.f; state.selectedIssueIdx = 0; renderAuditSidebar(); };
+  });
+
+  const issues = getFilteredIssues();
+  const issuesHtml = issues.length
+    ? issues.map((iss, idx) => `
+      <div class="issue-item ${iss.severity} ${idx === state.selectedIssueIdx ? 'selected' : ''}" data-idx="${idx}">
+        <div class="issue-head">
+          <span class="issue-title">[${iss.id}] ${iss.title}</span>
+          <span class="sev-tag sev-${iss.severity}">${iss.severity}</span>
+        </div>
+        <div class="issue-meta">
+          ${iss.net ? `网络 <code>${iss.net}</code> · ` : ''}实测：${iss.measured || '—'} ｜ 建议：${iss.recommended || '—'}
+        </div>
+        <div class="issue-body">
+          <div>${iss.detail || ''}</div>
+          <div class="issue-fix"><strong>🔧 嘉立创EDA整改步骤：</strong>${iss.fix || ''}</div>
+        </div>
+      </div>
+    `).join('')
+    : `<div class="card"><p style="color:#4ade80;">🎉 当前筛选条件下未发现该级别走线问题！</p></div>`;
+
+  document.getElementById('sidebarContent').innerHTML = `
+    <div class="metrics-grid">
+      <div class="metric-box">
+        <div class="metric-label">总走线长度</div>
+        <div class="metric-val">${m.track_length_mm ?? '—'} mm</div>
+        <div class="metric-delta">${trackDelta}</div>
+      </div>
+      <div class="metric-box">
+        <div class="metric-label">过孔（信号 / GND 缝合）</div>
+        <div class="metric-val">${m.signal_vias ?? 0} / ${m.gnd_vias ?? 0}</div>
+        <div class="metric-delta">${(m.gnd_vias || 0) >= 8 ? '地孔缝合充足 ✅' : '地孔偏少 ⚠️'}</div>
+      </div>
+    </div>
+    ${issuesHtml}
+  `;
+
+  document.querySelectorAll('.issue-item[data-idx]').forEach(el => {
+    el.onclick = () => {
+      state.selectedIssueIdx = Number(el.dataset.idx);
+      const iss = issues[state.selectedIssueIdx];
+      if (iss && iss.location && iss.location.x != null) {
+        state.cam.cx = iss.location.x;
+        state.cam.cy = iss.location.y;
+        state.cam.scale = Math.max(state.cam.scale, 0.45);
+      }
+      renderAuditSidebar();
+    };
+  });
+
+  document.getElementById('sidebarFooter').innerHTML = `
+    <span style="font-size:12px;color:#94a3b8;">点击任意问题卡片自动定位到 PCB 坐标</span>
+    <button class="btn" id="btnNextIssue">下一条问题 →</button>
+  `;
+  document.getElementById('btnNextIssue').onclick = () => {
+    if (issues.length) {
+      state.selectedIssueIdx = (state.selectedIssueIdx + 1) % issues.length;
+      const iss = issues[state.selectedIssueIdx];
+      if (iss && iss.location && iss.location.x != null) {
+        state.cam.cx = iss.location.x;
+        state.cam.cy = iss.location.y;
+      }
+      renderAuditSidebar();
+    }
+  };
+}
+
+// ---------- Canvas Pan / Zoom / Hover / Click ----------
+let dragging = false, dragMoved = false, lastMX = 0, lastMY = 0;
+
+canvas.addEventListener('mousedown', e => {
+  dragging = true;
+  dragMoved = false;
+  lastMX = e.clientX;
+  lastMY = e.clientY;
+});
+window.addEventListener('mouseup', () => { dragging = false; });
+window.addEventListener('mousemove', e => {
+  const rect = canvas.getBoundingClientRect();
+  const sx = e.clientX - rect.left, sy = e.clientY - rect.top;
+  if (dragging) {
+    const dx = e.clientX - lastMX, dy = e.clientY - lastMY;
+    if (Math.hypot(dx, dy) > 3) dragMoved = true;
+    state.cam.cx -= dx / state.cam.scale;
+    state.cam.cy += dy / state.cam.scale;
+    lastMX = e.clientX; lastMY = e.clientY;
+    return;
+  }
+  if (sx >= 0 && sy >= 0 && sx <= rect.width && sy <= rect.height) {
+    const [wx, wy] = screenToWorld(sx, sy);
+    document.getElementById('canvasCoords').textContent =
+      `X: ${wx.toFixed(0)} mil (${(wx * MIL_TO_MM).toFixed(1)} mm) | Y: ${wy.toFixed(0)} mil (${(wy * MIL_TO_MM).toFixed(1)} mm)`;
+
+    // Pad hover tooltip
+    const hit = lastRenderedPads.find(p => Math.hypot(p.sx - sx, p.sy - sy) <= Math.max(8, p.r + 3));
+    const tip = document.getElementById('canvasTooltip');
+    if (hit) {
+      tip.style.display = 'block';
+      tip.style.left = Math.min(rect.width - 220, sx + 14) + 'px';
+      tip.style.top = Math.max(10, sy - 42) + 'px';
+      tip.innerHTML = `<strong>${hit.des}.${hit.num}</strong><br>网络: <code>${hit.net || '未连接'}</code><br>坐标: (${hit.x.toFixed(0)}, ${hit.y.toFixed(0)}) mil`;
+    } else {
+      tip.style.display = 'none';
+    }
+  }
+});
+
+canvas.addEventListener('click', e => {
+  if (dragMoved) return;
+  const rect = canvas.getBoundingClientRect();
+  const sx = e.clientX - rect.left, sy = e.clientY - rect.top;
+  const hit = lastRenderedPads.find(p => Math.hypot(p.sx - sx, p.sy - sy) <= Math.max(9, p.r + 4));
+  if (hit) {
+    state.focusedNet = (state.focusedNet === hit.net) ? null : hit.net;
+    state.focusedDesignator = hit.des;
+    if (state.mode === 'placement') renderPlacementSidebar();
+  } else {
+    state.focusedNet = null;
+    state.focusedDesignator = null;
+    if (state.mode === 'placement') renderPlacementSidebar();
+  }
+});
+
+canvas.addEventListener('wheel', e => {
+  e.preventDefault();
+  const rect = canvas.getBoundingClientRect();
+  const sx = e.clientX - rect.left, sy = e.clientY - rect.top;
+  const [wx, wy] = screenToWorld(sx, sy);
+  const factor = e.deltaY < 0 ? 1.15 : 0.87;
+  state.cam.scale = Math.max(0.08, Math.min(4.0, state.cam.scale * factor));
+  const [nx, ny] = screenToWorld(sx, sy);
+  state.cam.cx += (wx - nx);
+  state.cam.cy += (wy - ny);
+}, { passive: false });
+
+document.getElementById('btnZoomIn').onclick = () => { state.cam.scale = Math.min(4.0, state.cam.scale * 1.25); };
+document.getElementById('btnZoomOut').onclick = () => { state.cam.scale = Math.max(0.08, state.cam.scale * 0.8); };
+document.getElementById('btnFit').onclick = () => fitBoard();
+
+window.addEventListener('keydown', e => {
+  if (state.mode === 'placement') {
+    if (e.key === 'ArrowRight') goStep(state.stepIdx + 1, true);
+    if (e.key === 'ArrowLeft') goStep(state.stepIdx - 1, true);
+  }
+});
+
+window.addEventListener('resize', () => fitBoard());
+
+// Boot
+renderToolbar();
+if (state.mode === 'placement') {
+  goStep(0, true);
+} else {
+  renderAuditSidebar();
+}
+setTimeout(() => fitBoard(), 30);
+requestAnimationFrame(tickAnim);
+</script>
+</body>
+</html>
