@@ -16,30 +16,36 @@
 </p>
 
 > **帮硬件新手跨过「画完原理图，不知道 PCB 从哪下手」的第一道门槛。**  
-> 通过 **嘉立创 EDA 专业版 / EasyEDA Pro CLI** 直接读取你的真实原理图与 PCB 数据，像资深硬件工程师一样手把手教你 **怎么分区布局、为什么这么摆、走线有哪些隐患、如何对照改到 DRC = 0**，并自动生成高对比度暗色工程示意图。
+> 通过 **嘉立创 EDA 专业版 / EasyEDA Pro CLI** 直接读取你的真实原理图与 PCB 数据，内置 **单文件离线交互式 HTML 教学工作台**（样式与交互已固化在 Skill 模板中，AI 只需产出教程步骤与器件坐标），并严格执行 **阶段隔离**：**未开始布局/布线时只教你怎么一步步摆元件，布好线后才开启走线体检与 DRC 优化。**
 
 ---
 
-## ✨ 核心能力
+## ✨ 核心能力（严格阶段隔离）
 
-| 阶段 | 新手痛点 | 本 Skill 为你做什么 |
-| :--- | :--- | :--- |
-| **阶段 A：原理图 → PCB 布局教学** | 刚把原理图转成 PCB，几十个元件挤成一团、飞线像蜘蛛网，不知道先摆谁、摆在哪 | ① 自动读取原理图器件与网表<br>② 输出 **7 步标准布局顺序** 与逐模块物理原理解析<br>③ 渲染暗色 **引脚对齐布局与飞线预检图**（焊盘/飞线按电源、信号、地分色） |
-| **阶段 B：PCB 完工体检与优化** | 勉强连完了飞线，但不确定有没有犯大忌（细电源线、远滤波电容、直角走线、天线区铺铜、绕大圈长线） | ① 一键提取 PCB 几何（板框、焊盘、导线、过孔、覆铜、禁止区）与实时 DRC<br>② 自动运行 **10 大新手高频问题体检引擎**<br>③ 渲染 **问题诊断标注图** 与 **优化验收对比图**，附嘉立创 EDA 逐项修复快捷键 |
+| 阶段 | 触发条件 | 新手痛点 | 本 Skill 为你做什么 |
+| :--- | :--- | :--- | :--- |
+| **阶段 A：交互式分步布局教学** | 仅画完原理图，或 PCB 尚未布线（`tracks = 0`） | 几十个元件堆在一起、飞线像蜘蛛网，不知道先摆谁、摆在哪 | ① 自动读取原理图器件与网表（支持仅原理图自动合成焊盘或读取真实 PCB 封装）<br>② **严格只教布局，绝不提前报走线/DRC 错**<br>③ 生成 **交互式 HTML 分步布局私教**：元件从「待放置区」按 ①~⑦ 步动画飞入板框、高亮引脚对齐线、点击定位器件与自检打卡 |
+| **阶段 B：交互式走线体检与优化** | 已完成布线（`tracks > 0`） | 勉强连完了飞线，不确定有没有犯大忌（细电源线、远去耦电容、直角、天线区铺铜、绕长线） | ① 一键提取 PCB 几何（板框、焊盘、导线、过孔、覆铜、禁止区）与实时 DRC<br>② 自动运行 **10 大新手高频问题体检引擎**<br>③ 生成 **交互式 HTML 体检工作台**：点击任意问题卡自动缩放聚焦板图病灶，并支持 **初版 ↔ 优化验收版** 一键切换对比 |
 
 ---
 
-## 🖼️ 效果示例与实战讲解
+## 🖼️ 交互式 HTML 效果与实战讲解
 
-以下以一块典型的 **ESP32-C3 智能温湿度监控节点**（包含 Type-C 供电、防反接保护、AMS1117 稳压、ESP32-C3 Wi-Fi/BLE 模组、I2C 传感器接口、MOSFET 功率驱动及 4 颗 M3 定位孔）为例，展示本 Skill 的完整教学与体检效果。
+以下以一块典型的 **ESP32-C3 智能温湿度监控节点**（包含 Type-C 供电、防反接保护、AMS1117 稳压、ESP32-C3 Wi-Fi/BLE 模组、I2C 传感器接口、MOSFET 功率驱动及 4 颗 M3 定位孔）为例，展示本 Skill 的交互式 HTML 工作台与工程图纸效果。
 
-### 阶段 A：原理图 → 7 步法建议布局与飞线预检
+### 阶段 A：交互式 HTML 分步布局私教（未布线时仅开启此模式）
 
-当你画完原理图问「接下来先干什么？元件怎么摆放？」时，Skill 会按 **①板框与定位孔 → ②对外接口 → ③核心主控与天线净空 → ④贴身去耦与复位 → ⑤电源保护与稳压链 → ⑥弱信号与功率分区 → ⑦飞线旋转微调** 的黄金顺序生成建议布局图，并逐模块解释 **为什么要摆在这里**：
+当你刚画完原理图问「接下来怎么摆元件？」时，AI 会结合原理图生成 `coach_plan.json`，并调用 `build_interactive_coach.py` 注入 Skill 内置模板，输出可直接在浏览器离线打开的 **交互式分步布局工作台**：
+
+- 左侧暗色 PCB 画布展示 **待放置元件区**、紫色倒角板框、M3 螺帽避让虚线、橄榄色 `ANTENNA KEEPOUT` 与实时飞线；
+- 每点击一次 **「下一步」**（或键盘 `→` / `▶ 自动演示`），对应模块的元件便会飞入指定位置并亮起引脚对齐辅助线；
+- 右侧同步讲解 **摆在哪里、为什么摆这里（物理/电流原因）、嘉立创 EDA 实操快捷键、新手避坑与自检清单**。
+
+![交互式 HTML 分步布局教学工作台](./assets/05_interactive_html_layout_coach.png)
+
+同时支持通过 `render_pcb_diagrams.py` 导出暗色高清静态图用于文档归档（**红=5V主电源**、**橙=3.3V电源**、**绿/青=信号线**、**灰=GND**）：
 
 ![7步法建议布局与功能分区图](./assets/01_placement_guide_zones.png)
-
-同时支持输出 **纯净版引脚对齐与飞线预检图**，通过按网络角色着色（**红=5V主电源**、**橙=3.3V电源**、**绿/青=信号线**、**灰=GND**），一眼验证旋转对齐后飞线是否顺直无缠绕：
 
 ![纯净版引脚对齐布局与飞线预检图](./assets/02_placement_clean_ratsnest.png)
 
@@ -49,11 +55,15 @@
 
 ---
 
-### 阶段 B：初版 PCB 自动体检 → 病灶标注 → 优化验收对比
+### 阶段 B：交互式 HTML 走线体检与优化对比（布好线后开启）
 
-#### 1. 初版 PCB 体检诊断图（自动揪出新手高频错误）
+#### 1. 交互式 HTML 体检工作台（点击问题即定位板图病灶）
 
-当你画完初版板子交给 Skill 体检时，`analyze_pcb.py` 会从真实 PCB 数据中定量排查 10 类问题，并用 `render_pcb_diagrams.py --mode audit` 将所有隐患直接高亮标注在暗色板图上：
+当你连完线后提交给 Skill，`analyze_pcb.py` 会定量排查 10 类问题并注入交互式 HTML：右侧支持按 **严重 / 警告 / 建议** 过滤，点击任意一条问题卡片，画布会自动平移放大并闪烁锁定病灶位置，同时展开嘉立创 EDA 整改步骤；右上角还支持一键切换 **「🔍 初版问题版 ↔ ✨ 优化验收版」**：
+
+![交互式 HTML 走线体检工作台](./assets/06_interactive_html_routing_audit.png)
+
+对应的静态高清诊断标注图（高亮天线净空违规、品红细电源光晕、琥珀色电容测距箭头、黄色绕远长线与红色直角圆环）：
 
 ![初版 PCB 体检问题诊断图](./assets/03_pcb_beginner_v1_audit.png)
 
@@ -103,27 +113,32 @@
 
 ```text
 pcb-beginner-coach/
-├── SKILL.md                                # Skill 主指令（触发条件、双阶段教学流程与脚本调用规范）
+├── SKILL.md                                # Skill 主指令（严格阶段门禁、HTML 工作流与调用规范）
 ├── README.md                               # 简体中文说明（默认）
 ├── README.en.md                            # English Documentation
 ├── README.ja.md                            # 日本語ドキュメント
 ├── README.zh-TW.md                         # 繁體中文說明
 ├── README.ko.md                            # 한국어 문서
 ├── LICENSE                                 # 署名与受限使用许可证
-├── assets/                                 # README 示例展示图（暗色高对比度工程图）
+├── templates/                              # Skill 内置交互式 HTML 前端外观模板
+│   └── pcb_coach_interactive.html          # 单文件暗色交互式工作台（阶段 A 布局 / 阶段 B 体检）
+├── assets/                                 # README 示例展示图
 │   ├── 01_placement_guide_zones.png
 │   ├── 02_placement_clean_ratsnest.png
 │   ├── 03_pcb_beginner_v1_audit.png
-│   └── 04_pcb_verified_v2_routing.png
+│   ├── 04_pcb_verified_v2_routing.png
+│   ├── 05_interactive_html_layout_coach.png
+│   └── 06_interactive_html_routing_audit.png
 ├── references/                             # 渐进式加载的硬件教学百科
 │   ├── placement-methodology.md            # 7 步法 PCB 布局方法论与模块摆法速查
 │   ├── routing-and-review-checklist.md     # 10 大常见病、1oz 线宽载流表与嘉立创工艺红线
 │   └── lceda-cli-extraction.md             # 嘉立创 EDA CLI 提取、坐标单位与 PowerShell 规范
-└── scripts/                                # 确定性提取、体检与渲染脚本
+└── scripts/                                # 确定性提取、体检、HTML 生成与渲染脚本
     ├── extract_sch.js                      # CLI 原理图器件与网表提取脚本
     ├── extract_pcb.js                      # CLI PCB 几何、区域、覆铜与 DRC 提取脚本
     ├── analyze_pcb.py                      # 10 大规则 PCB 自动化体检引擎
-    └── render_pcb_diagrams.py              # 暗色工程图渲染器（placement / audit / routing）
+    ├── build_interactive_coach.py          # 交互式 HTML 生成器（自动阶段识别 + 原理图合成焊盘）
+    └── render_pcb_diagrams.py              # 可选静态暗色高清工程图渲染器（placement / audit / routing）
 ```
 
 ---
@@ -132,11 +147,10 @@ pcb-beginner-coach/
 
 ### 1. 前置依赖
 - **嘉立创 EDA 专业版桌面客户端** `v4.1.70+`（大陆版 `lceda-pro` 或海外版 `easyeda-pro`，推荐使用 `v4.1.120+` 以获得完整 DRC 与 Source API 支持）。
-- **Python 3.10+** 及以下绘图依赖：
+- **Python 3.10+**：生成交互式 HTML 仅依赖 Python 标准库（零第三方依赖即可运行）；如需额外导出静态 PNG 工程图，安装：
   ```bash
   pip install matplotlib numpy pillow
   ```
-- 建议同时安装官方 [`easyeda-cli`](https://lceda.cn/) Skill 以辅助检测客户端路径与桥接状态。
 
 ### 2. 安装本 Skill
 
@@ -178,10 +192,16 @@ git clone https://github.com/FrostyT0216/pcb-beginner-coach.git .agents/skills/p
 lceda-pro invoke --session <sessionId> --code-file scripts/extract_sch.js | Out-String | Set-Content -Encoding utf8 sch.json
 lceda-pro invoke --session <sessionId> --code-file scripts/extract_pcb.js | Out-String | Set-Content -Encoding utf8 pcb.json
 
-# 2. 运行自动化体检审计
-python scripts/analyze_pcb.py --input pcb.json --output audit.json
+# 2. 阶段 A（未布线时）：结合 AI 生成的 coach_plan.json 构建交互式分步布局 HTML
+python scripts/build_interactive_coach.py --mode placement --pcb pcb.json --coach coach_plan.json --output pcb_layout_coach.html
+# 或仅原理图（自动合成封装焊盘）：
+python scripts/build_interactive_coach.py --mode placement --sch sch.json --coach coach_plan.json --output pcb_layout_coach.html
 
-# 3. 渲染三种暗色高清工程图
+# 3. 阶段 B（已布线时）：运行 10 大规则体检并构建交互式体检与对比 HTML
+python scripts/analyze_pcb.py --input pcb.json --output audit.json
+python scripts/build_interactive_coach.py --mode audit --pcb pcb.json --audit audit.json --output pcb_routing_audit.html
+
+# 4. （可选）导出静态暗色高清 PNG 工程图
 python scripts/render_pcb_diagrams.py --input pcb.json --mode placement --show-zones --output placement.png
 python scripts/render_pcb_diagrams.py --input pcb.json --audit audit.json --mode audit --output audit.png
 python scripts/render_pcb_diagrams.py --input pcb_v2.json --audit audit_v2.json --baseline audit.json --mode routing --output verified.png

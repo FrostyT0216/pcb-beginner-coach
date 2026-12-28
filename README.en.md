@@ -16,30 +16,36 @@
 </p>
 
 > **Bridge the hardest gap for hardware beginners: moving from a finished schematic to a clean, manufacturable PCB.**  
-> Directly reads your live schematic and PCB data through the **EasyEDA Pro / JLCEDA Pro CLI**, coaches you step by step on **functional zoning, placement order, engineering rationale, routing hygiene, and DRC resolution**, and renders high-contrast dark-mode engineering diagrams.
+> Directly reads your live schematic and PCB data through the **EasyEDA Pro / JLCEDA Pro CLI**, and generates a **self-contained interactive HTML coaching workbench** (UI & canvas built into the Skill template; the AI simply supplies the step-by-step tutorial & coordinates). Enforces strict **stage gating**: **when the user has not started layout/routing yet, teaches ONLY step-by-step placement; routing & DRC checks unlock only after traces are routed.**
 
 ---
 
-## ✨ Key Capabilities
+## ✨ Key Capabilities (Strict Stage Gating)
 
-| Stage | Beginner Pain Point | What This Skill Delivers |
-| :--- | :--- | :--- |
-| **Stage A: Schematic → Placement Coaching** | Components dumped in a pile with tangled ratsnest airwires — no idea where to start or why parts go where | ① Extracts schematic components & authoritative netlist via CLI<br>② Teaches the **7-Step Placement Order** with physical/electrical reasoning<br>③ Renders dark-mode **Pin-Aligned Placement & Ratsnest Check** diagrams color-coded by net role |
-| **Stage B: PCB Audit & Optimization** | Board is routed, but hidden pitfalls remain (thin power rails, distant decoupling caps, 90° corners, antenna keepout violations, long detours) | ① Extracts full PCB geometry (outline, pads, tracks, vias, pours, keepouts) & live DRC<br>② Runs a deterministic **10-Point Beginner PCB Auditor**<br>③ Renders **Diagnostic Audit Overlays** & **Before/After Verified Routing Diagrams** with exact fix steps |
+| Stage | Trigger Condition | Beginner Pain Point | What This Skill Delivers |
+| :--- | :--- | :--- | :--- |
+| **Stage A: Interactive Step-by-Step Placement** | Schematic-only, or unrouted PCB (`tracks = 0`) | Components dumped in a pile with tangled ratsnest airwires — no idea where to start or why parts go where | ① Reads schematic components & netlist (auto-synthesizes pads if no PCB exists yet)<br>② **Strictly teaches layout only — zero premature DRC/routing noise**<br>③ Builds an **Interactive HTML Placement Coach**: parts animate from the unplaced tray into board position step ①→⑦ with alignment sightlines, click-to-focus pills, and checklists |
+| **Stage B: Interactive Routing Audit & Optimization** | Board has routed traces (`tracks > 0`) | Board is routed, but hidden pitfalls remain (thin power rails, distant decoupling caps, 90° corners, antenna keepout violations, long detours) | ① Extracts full PCB geometry (outline, pads, tracks, vias, pours, keepouts) & live DRC<br>② Runs a deterministic **10-Point Beginner PCB Auditor**<br>③ Builds an **Interactive HTML Audit Workbench**: click any issue card to zoom & pulse the exact flaw on the canvas, with **Before ↔ After** comparison toggle |
 
 ---
 
-## 🖼️ Visual Walkthrough Example
+## 🖼️ Interactive HTML & Visual Walkthrough
 
 Using an **ESP32-C3 Smart Environment Node** (USB-C power, PTC fuse + Schottky reverse protection, AMS1117-3.3 LDO, ESP32-C3 Wi-Fi/BLE module, I2C sensor header, MOSFET load driver, and 4× M3 mounting holes) as a live walkthrough:
 
-### Stage A: Schematic → 7-Step Pin-Aligned Placement Guide
+### Stage A: Interactive HTML Layout Coach (Only Mode Active Before Routing)
 
-When you ask *"I finished my schematic — how should I place the components on the PCB?"*, the skill walks through the golden 7-step placement sequence (**① Board Outline & Mounting Holes → ② External Connectors → ③ Core MCU & Antenna Keepout → ④ Decoupling Caps & Reset → ⑤ Power Protection & Regulation Chain → ⑥ Analog/Signal vs. High-Current Zoning → ⑦ Ratsnest Rotation Polish**):
+When you ask *"I finished my schematic — how should I place the components?"*, the AI outputs `coach_plan.json` and runs `build_interactive_coach.py` to generate a self-contained offline **Interactive Layout Coach HTML**:
+
+- Left dark-mode canvas shows the **unplaced tray**, violet chamfered outline, M3 screw-head keepout rings, `ANTENNA KEEPOUT`, and live color-coded ratsnest airwires;
+- Clicking **Next** (or `→` / `▶ Auto Play`) animates each module's parts from the tray onto the board with yellow pin-alignment sightlines;
+- Right panel displays **Where to Place**, **Why (Physics/Current Rationale)**, **Editor Shortcuts**, **Pitfalls**, and **Self-Check Checkboxes**.
+
+![Interactive HTML Step-by-Step Layout Coach](./assets/05_interactive_html_layout_coach.png)
+
+Optional static high-contrast PNGs can also be exported via `render_pcb_diagrams.py` (**Red = 5V main power**, **Orange = 3.3V rail**, **Green/Cyan = signals**, **Slate = GND**):
 
 ![7-Step Functional Placement Guide](./assets/01_placement_guide_zones.png)
-
-A clean engineering view (**Pin-Aligned Placement & Ratsnest Check**) is also generated so you can visually verify uncrossed airwires (**Red = 5V main power**, **Orange = 3.3V rail**, **Green/Cyan = signals**, **Slate = GND**):
 
 ![Clean Pin-Aligned Placement and Ratsnest Check](./assets/02_placement_clean_ratsnest.png)
 
@@ -49,11 +55,15 @@ A clean engineering view (**Pin-Aligned Placement & Ratsnest Check**) is also ge
 
 ---
 
-### Stage B: Automated PCB Audit → Issue Overlay → Verified Optimization
+### Stage B: Interactive HTML Routing Audit & Optimization (After Routing)
 
-#### 1. Diagnostic Audit Overlay (Flawed First-Draft PCB)
+#### 1. Interactive HTML Audit Workbench & Diagnostic Overlay
 
-`analyze_pcb.py` quantitatively audits 10 beginner-critical categories and `render_pcb_diagrams.py --mode audit` highlights every finding directly on the dark-mode board:
+Once traces are routed, `analyze_pcb.py` + `build_interactive_coach.py` generate an interactive audit workbench where filtering by severity (`CRITICAL` / `WARNING` / `INFO`) and clicking any issue card automatically pans/zooms to that exact board location, with an optional **Before ↔ After** toggle:
+
+![Interactive HTML Routing Audit Workbench](./assets/06_interactive_html_routing_audit.png)
+
+Static dark-mode diagnostic overlay (`render_pcb_diagrams.py --mode audit`):
 
 ![PCB Beginner V1 Diagnostic Audit Overlay](./assets/03_pcb_beginner_v1_audit.png)
 
@@ -100,7 +110,7 @@ After applying the step-by-step fixes, re-running with `--baseline` produces a *
 
 ### Prerequisites
 - **EasyEDA Pro (`easyeda-pro`)** or **JLCEDA Pro (`lceda-pro`)** Desktop Client `v4.1.70+` (`v4.1.120+` recommended).
-- **Python 3.10+** with plotting packages:
+- **Python 3.10+**: Interactive HTML generation uses the Python standard library only (zero external dependencies). Install plotting packages only if exporting optional static PNGs:
   ```bash
   pip install matplotlib numpy pillow
   ```
@@ -123,10 +133,16 @@ git clone https://github.com/FrostyT0216/pcb-beginner-coach.git .agents/skills/p
 lceda-pro invoke --session <sessionId> --code-file scripts/extract_sch.js | Out-String | Set-Content -Encoding utf8 sch.json
 lceda-pro invoke --session <sessionId> --code-file scripts/extract_pcb.js | Out-String | Set-Content -Encoding utf8 pcb.json
 
-# 2. Run the 10-point automated PCB auditor
-python scripts/analyze_pcb.py --input pcb.json --output audit.json
+# 2. Stage A (Before Routing): Build Interactive Step-by-Step Layout Coach HTML
+python scripts/build_interactive_coach.py --mode placement --pcb pcb.json --coach coach_plan.json --output pcb_layout_coach.html
+# Or from schematic only (auto-synthesizes footprint pads):
+python scripts/build_interactive_coach.py --mode placement --sch sch.json --coach coach_plan.json --output pcb_layout_coach.html
 
-# 3. Render dark-mode engineering diagrams
+# 3. Stage B (After Routing): Run 10-point auditor & build Interactive Audit Workbench HTML
+python scripts/analyze_pcb.py --input pcb.json --output audit.json
+python scripts/build_interactive_coach.py --mode audit --pcb pcb.json --audit audit.json --output pcb_routing_audit.html
+
+# 4. (Optional) Render static dark-mode PNG engineering diagrams
 python scripts/render_pcb_diagrams.py --input pcb.json --mode placement --show-zones --output placement.png
 python scripts/render_pcb_diagrams.py --input pcb.json --audit audit.json --mode audit --output audit.png
 python scripts/render_pcb_diagrams.py --input pcb_v2.json --audit audit_v2.json --baseline audit.json --mode routing --output verified.png
