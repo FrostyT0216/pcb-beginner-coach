@@ -8,9 +8,16 @@
 
 1. **优先探测客户端安装和运行状态**：
    ```powershell
-   powershell -NoProfile -ExecutionPolicy Bypass -File "C:\Users\1\.agents\skills\easyeda-cli\scripts\detect-easyeda-cli.ps1" --doctor
+   # Windows PowerShell（海外版将 lceda-pro 替换为 easyeda-pro）
+   lceda-pro --help | Out-String
+   lceda-pro doctor | Out-String
    ```
-   记录返回的 `executable`（或 `command`）、`version` 和 `doctor.connected`。
+   ```bash
+   # macOS / Linux / Git Bash
+   lceda-pro --help
+   lceda-pro doctor
+   ```
+   记录客户端版本（需 `v4.1.70+`）与 `doctor.connected` 状态。若用户已安装可选的 `easyeda-cli` Skill，也可以按该 Skill 提供的标准流程检测安装路径；未安装时无需依赖它，直接从 `PATH` 调用或让用户提供可执行文件路径即可。
 2. **PowerShell 输出捕获与 JSON 参数转义注意**：
    - `lceda-pro` / `easyeda-pro` 在 Windows PowerShell 中直接赋值给变量可能为空，务必配合 `| Out-String`（保存文件时建议 `| Set-Content -Encoding utf8`，同时本 Skill 的 Python 脚本也原生兼容 UTF-16 与 UTF-8）。
    - 在 Windows PowerShell 5.1 中向 `--args` 传递 JSON 对象时，双引号需用反斜杠转义：

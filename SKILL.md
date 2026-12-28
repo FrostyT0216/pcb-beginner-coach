@@ -37,10 +37,11 @@ description: >-
 
 每次进入本 Skill，先按 [references/lceda-cli-extraction.md](./references/lceda-cli-extraction.md) 检测客户端：
 
-1. 运行检测脚本获取 `executable`、`edition`（`lceda-pro` 或 `easyeda-pro`）、`version` 以及 `doctor` 桥接状态：
-   - Windows PowerShell：
-     `powershell -NoProfile -ExecutionPolicy Bypass -File "C:\Users\1\.agents\skills\easyeda-cli\scripts\detect-easyeda-cli.ps1" --doctor`
-   - 若 `easyeda-cli` 路径不同，可直接探测 `lceda-pro doctor` / `easyeda-pro doctor`（PowerShell 中注意通过 `| Out-String` 捕获标准输出）。
+1. 探测已安装的桌面客户端版本（`lceda-pro` 或 `easyeda-pro`）及本地桥接状态：
+   - 直接通过系统 `PATH` 检查：
+     - Windows PowerShell：`lceda-pro doctor | Out-String`（海外版使用 `easyeda-pro doctor | Out-String`）
+     - macOS / Linux / Git Bash：`lceda-pro doctor`（海外版使用 `easyeda-pro doctor`）
+   - 若用户环境中额外安装了可选的 `easyeda-cli` Skill，也可遵循该 Skill 自身的检测流程来定位客户端可执行文件；若未安装该 Skill，则直接通过 `PATH` 或请用户提供客户端可执行路径，不要硬编码本机目录或绕过脚本执行策略。
 2. 检查 `session list`：
    - 若用户已在编辑器中打开目标工程，直接使用该 `sessionId`（只读提取，切勿关闭用户会话）。
    - 若需要打开磁盘上的 `.eprj3` / `.eprj2` 工程，使用 `open --path "<forward-slash-path>"`，并在任务结束后务必 `session close --session <id> --destroy` 关闭由 CLI 创建的临时会话。
