@@ -15,6 +15,10 @@
   <img src="https://img.shields.io/badge/License-Attribution_%26_Restricted-dc2626?style=for-the-badge" alt="Custom Attribution License" />
 </p>
 
+<p align="center">
+  <strong>参赛话题：#嘉立创EDA AI生态热身赛</strong>
+</p>
+
 > **帮硬件新手打通「原理图查错 → PCB 分步布局 → 走线与 DRC 体检」全流程。**  
 > 通过 **嘉立创 EDA 专业版 / EasyEDA Pro CLI** 直接读取你的真实原理图与 PCB 数据，内置 **单文件离线交互式 HTML 教学工作台**，并严格执行 **三阶段门禁**：**先做原理图深度识别 + 联网查阅官方数据手册核验电路错误；确认无硬伤且未布线时只教一步步摆元件与排版；布好线后才开启走线体检与 DRC 优化。**
 
