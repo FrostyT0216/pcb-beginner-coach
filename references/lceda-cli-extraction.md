@@ -43,19 +43,20 @@
 
 ## 三、数据提取脚本使用说明
 
-### 1. 提取原理图数据 (`scripts/extract_sch.js`)
+### 1. 提取原理图数据 (`scripts/extract_sch.js` v2.0)
 ```powershell
-lceda-pro invoke --session <sessionId> --code-file "<skill-dir>/scripts/extract_sch.js" | Out-String > sch_raw.json
+lceda-pro invoke --session <sessionId> --code-file "<skill-dir>/scripts/extract_sch.js" | Out-String | Set-Content -Encoding utf8 sch_raw.json
 ```
-- 自动查找工程下的第一个原理图图页（或通过 `--args '{"schematicName":"...","pageName":"..."}'` 指定）并确保文档就绪；
-- 读取全部器件（位号、名称、器件/型号、封装名、LCSC 编号、属性参数）；
-- 读取完整网表（`SCH_Netlist.getNetlist('JLCEDA')`），提取每个器件每个引脚对应的网络名，以及按网络汇总的连接关系表 `nets`。
+- **多板工程智能识别**：导出工程全部原理图索引 `allSchematics`，默认优先读取当前激活图页（或名称含 `Main`/`主控` 的主控板），并支持 `--args '{\"schematicName\":\"...\",\"pageName\":\"...\"}'` 或 `--args '{\"allSchematics\":true}'`；
+- **属性占位符自动解析**：自动将 `={Manufacturer Part}` / `={Value}` 解析为真实芯片型号 `canonicalPart`、阻容值 `value`、制造商编号 `manufacturerId` 与立创编号 `supplierId`（`Cxxxxxx`），直接供 `analyze_sch.py` 做 BOM 一致性检查与联网数据手册检索；
+- **引脚与网表深度提取**：读取全部器件引脚的 `pinType`、非连接标识 `noConnected`（区分刻意 NC 与漏连悬空脚）、原理图文字批注 `annotations`、电源轨 `powerRails` 与官方 `SCH_Netlist.getNetlist('JLCEDA')` 网表；
+- **实时原理图 ERC/DRC**：直接调用 `eda.sch_Drc.check(true, false, true)` 捕获 `CHECKFLOATPIN`、`ONENETNAME`、`OUT-OUT`、`REPEATREFDES`、`ATTRMATCHCODE` 等告警。
 
-### 2. 提取 PCB 与 DRC 数据 (`scripts/extract_pcb.js`)
+### 2. 提取 PCB 与 DRC 数据 (`scripts/extract_pcb.js` v1.1)
 ```powershell
-lceda-pro invoke --session <sessionId> --code-file "<skill-dir>/scripts/extract_pcb.js" | Out-String > pcb_raw.json
+lceda-pro invoke --session <sessionId> --code-file "<skill-dir>/scripts/extract_pcb.js" | Out-String | Set-Content -Encoding utf8 pcb_raw.json
 ```
-- 自动打开并激活目标 PCB 文档（可通过 `--args '{"pcbName":"..."}'` 指定），等待 `DMT_EditorControl.waitForDocumentReady(tabId)`；
+- 导出全部 PCB 列表 `allPcbs`，默认优先激活当前正在查看的 PCB（或主控板 `PCB_Main`，亦可通过 `--args '{\"pcbName\":\"...\"}'` 指定），等待 `DMT_EditorControl.waitForDocumentReady(tabId)`；
 - 读取：
   - `boardOutline`：`EPCB_LayerId.BOARD_OUTLINE (11)` 上的折线、直线、圆弧；
   - `components`：所有封装器件的位号、名称、坐标、旋转、图层、焊盘列表（通过 `getAllPins()` 提取每个焊盘的真实世界坐标、尺寸、形状与网络）；

@@ -149,8 +149,23 @@ if (pcbs.length === 0) {
 
 let targetPcb = pcbs[0];
 if (args.pcbName) {
-  const found = pcbs.find(p => p.name === args.pcbName);
+  const found = pcbs.find(p => p.name === args.pcbName)
+    || pcbs.find(p => String(p.name || '').toLowerCase().includes(String(args.pcbName).toLowerCase()));
   if (found) targetPcb = found;
+} else {
+  // Prefer currently active PCB tab if open, else prefer Main/主控 board in multi-board projects
+  let activeUuid = null;
+  try {
+    const curDoc = await eda.dmt_SelectControl?.getCurrentDocumentInfo?.();
+    if (curDoc && curDoc.uuid) activeUuid = curDoc.uuid;
+  } catch (_) {}
+  const activeMatch = activeUuid ? pcbs.find(p => p.uuid === activeUuid) : null;
+  if (activeMatch) {
+    targetPcb = activeMatch;
+  } else if (pcbs.length > 1) {
+    const mainMatch = pcbs.find(p => /(main|主控|主板|core|ctrl)/i.test(String(p.name || '')));
+    if (mainMatch) targetPcb = mainMatch;
+  }
 }
 
 const tabId = await eda.dmt_EditorControl.openDocument(targetPcb.uuid);
@@ -217,11 +232,20 @@ for (const c of rawComps) {
     bbox = [cx - 40, cy - 40, cx + 40, cy + 40];
   }
 
+  const rawVal = otherProps['Value'] || otherProps['阻值'] || otherProps['容值'] || '';
+  const mpn = String(safeCall(c, 'getState_ManufacturerId', '') || '').trim();
+  const lcsc = String(safeCall(c, 'getState_SupplierId', '') || '').trim();
+  const resolvedVal = (rawVal && !String(rawVal).startsWith('={'))
+    ? String(rawVal)
+    : (mpn || (name && !String(name).startsWith('={') ? name : lcsc));
+
   components.push({
     primitiveId: pid,
     designator,
-    name,
-    value: otherProps['Value'] || otherProps['阻值'] || otherProps['容值'] || name,
+    name: (name && !String(name).startsWith('={')) ? name : (mpn || resolvedVal),
+    value: resolvedVal,
+    manufacturerId: mpn,
+    supplierId: lcsc,
     footprint: typeof footprint === 'object' && footprint ? (footprint.name || footprint.uuid || '') : String(footprint || ''),
     x: cx,
     y: cy,
@@ -397,13 +421,14 @@ try {
 }
 
 return {
-  schemaVersion: '1.0',
+  schemaVersion: '1.1',
   source: 'JLCEDA_PRO_PCB',
   units: 'mil',
   project: {
     uuid: projectInfo.uuid,
     name: projectInfo.friendlyName || projectInfo.name || 'Untitled',
   },
+  allPcbs: pcbs.map(p => ({ uuid: p.uuid, name: p.name })),
   pcb: {
     uuid: targetPcb.uuid,
     name: targetPcb.name,

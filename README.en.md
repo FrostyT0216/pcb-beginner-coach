@@ -15,17 +15,18 @@
   <img src="https://img.shields.io/badge/License-Attribution_%26_Restricted-dc2626?style=for-the-badge" alt="Custom Attribution License" />
 </p>
 
-> **Bridge the hardest gap for hardware beginners: moving from a finished schematic to a clean, manufacturable PCB.**  
-> Directly reads your live schematic and PCB data through the **EasyEDA Pro / JLCEDA Pro CLI**, and generates a **self-contained interactive HTML coaching workbench** (UI & canvas built into the Skill template; the AI simply supplies the step-by-step tutorial & coordinates). Enforces strict **stage gating**: **when the user has not started layout/routing yet, teaches ONLY step-by-step placement; routing & DRC checks unlock only after traces are routed.**
+> **End-to-end hardware mentor for beginners: Schematic & Online Datasheet Verification → Step-by-Step PCB Layout → Routing & DRC Audit.**  
+> Directly reads your live schematic and PCB data through the **EasyEDA Pro / JLCEDA Pro CLI**, and generates a **self-contained interactive HTML coaching workbench**. Enforces strict **3-stage gating**: **first verifies your schematic against official online datasheets and BOM consistency; teaches ONLY step-by-step placement before routing; unlocks routing & DRC auditing only after traces are routed.**
 
 ---
 
-## ✨ Key Capabilities (Strict Stage Gating)
+## ✨ Key Capabilities (Strict 3-Stage Gating)
 
 | Stage | Trigger Condition | Beginner Pain Point | What This Skill Delivers |
 | :--- | :--- | :--- | :--- |
-| **Stage A: Interactive Step-by-Step Placement** | Schematic-only, or unrouted PCB (`tracks = 0`) | Components dumped in a pile with tangled ratsnest airwires — no idea where to start or why parts go where | ① Reads schematic components & netlist (auto-synthesizes pads if no PCB exists yet)<br>② **Strictly teaches layout only — zero premature DRC/routing noise**<br>③ Builds an **Interactive HTML Placement Coach**: parts animate from the unplaced tray into board position step ①→⑦ with alignment sightlines, click-to-focus pills, and checklists |
-| **Stage B: Interactive Routing Audit & Optimization** | Board has routed traces (`tracks > 0`) | Board is routed, but hidden pitfalls remain (thin power rails, distant decoupling caps, 90° corners, antenna keepout violations, long detours) | ① Extracts full PCB geometry (outline, pads, tracks, vias, pours, keepouts) & live DRC<br>② Runs a deterministic **10-Point Beginner PCB Auditor**<br>③ Builds an **Interactive HTML Audit Workbench**: click any issue card to zoom & pulse the exact flaw on the canvas, with **Before ↔ After** comparison toggle |
+| **Stage 0: Schematic Recognition & Online Datasheet Verification** | Runs first on any schematic, or when user asks to check schematic errors | Fear of wrong pinouts, 3.3V/5V logic mismatch, missing USB-C CC resistors, or copied passives with mismatched LCSC C-numbers causing JLCPCB SMT disasters | ① `extract_sch.js` v2.0 resolves multi-board projects, `={Manufacturer Part}`/`={Value}` placeholders, pin NC markers, annotations, and live Schematic ERC<br>② `analyze_sch.py` catches BOM/LCSC value mismatches, net-label typos, floating critical pins, USB-C CC errors, and missing pull-ups/protection<br>③ **Builds a Key-IC Datasheet Lookup Queue & verifies every IC online** (pinouts, voltage/dropout, VIH/VIL thresholds, strapping/boot pins, peripheral formulas) |
+| **Stage A: Interactive Step-by-Step Placement & Formatting** | Schematic passes check, and PCB is unrouted (`tracks = 0`) | Components dumped in a pile with tangled ratsnest airwires — no idea where to start or how to organize cleanly | ① Reads schematic/PCB footprints & netlist with battle-tested real-board layout craft (4-quadrant analog/MCU/power isolation, single-side orthogonal banks, clear silkscreen)<br>② **Strictly teaches layout only — zero premature DRC/routing noise**<br>③ Builds an **Interactive HTML Placement Coach** with step ①→⑦ animations + collapsible Stage 0 datasheet review drawer |
+| **Stage B: Interactive Routing Audit & Optimization** | Board has routed traces (`tracks > 0`) | Board is routed, but hidden pitfalls remain (thin power rails, distant decoupling caps, 90° corners, antenna keepout violations, long detours) | ① Extracts full PCB geometry (outline, pads, tracks, vias, pours, keepouts) & live DRC<br>② Runs an upgraded **Production-Tuned PCB Auditor** (80/20 layer discipline, metric-friendly widths, fine-pitch neckdown, power-pour & 1-layer/2-layer awareness)<br>③ Builds an **Interactive HTML Audit Workbench** with click-to-zoom issue markers and **Before ↔ After** comparison toggle |
 
 ---
 
@@ -129,20 +130,24 @@ git clone https://github.com/FrostyT0216/pcb-beginner-coach.git .agents/skills/p
 ## 🛠️ Standalone Script Usage
 
 ```powershell
-# 1. Extract live schematic & PCB JSON from EasyEDA Pro / JLCEDA Pro
+# 1. Extract live schematic (v2.0) & PCB JSON from EasyEDA Pro / JLCEDA Pro
 lceda-pro invoke --session <sessionId> --code-file scripts/extract_sch.js | Out-String | Set-Content -Encoding utf8 sch.json
 lceda-pro invoke --session <sessionId> --code-file scripts/extract_pcb.js | Out-String | Set-Content -Encoding utf8 pcb.json
 
-# 2. Stage A (Before Routing): Build Interactive Step-by-Step Layout Coach HTML
-python scripts/build_interactive_coach.py --mode placement --pcb pcb.json --coach coach_plan.json --output pcb_layout_coach.html
-# Or from schematic only (auto-synthesizes footprint pads):
-python scripts/build_interactive_coach.py --mode placement --sch sch.json --coach coach_plan.json --output pcb_layout_coach.html
+# 2. Stage 0 (Schematic Pre-Check & Datasheet Queue): Audit schematic/BOM/ERC & build review workbench
+python scripts/analyze_sch.py --input sch.json --output sch_audit.json
+python scripts/build_interactive_coach.py --mode schematic --sch sch.json --sch-audit sch_audit.json --output schematic_review.html
 
-# 3. Stage B (After Routing): Run 10-point auditor & build Interactive Audit Workbench HTML
+# 3. Stage A (Before Routing): Build Interactive Step-by-Step Layout Coach HTML (with optional Stage 0 drawer)
+python scripts/build_interactive_coach.py --mode placement --pcb pcb.json --coach coach_plan.json --sch-audit sch_audit.json --output pcb_layout_coach.html
+# Or from schematic only (auto-synthesizes footprint pads):
+python scripts/build_interactive_coach.py --mode placement --sch sch.json --coach coach_plan.json --sch-audit sch_audit.json --output pcb_layout_coach.html
+
+# 4. Stage B (After Routing): Run PCB auditor & build Interactive Audit Workbench HTML
 python scripts/analyze_pcb.py --input pcb.json --output audit.json
 python scripts/build_interactive_coach.py --mode audit --pcb pcb.json --audit audit.json --output pcb_routing_audit.html
 
-# 4. (Optional) Render static dark-mode PNG engineering diagrams
+# 5. (Optional) Render static dark-mode PNG engineering diagrams
 python scripts/render_pcb_diagrams.py --input pcb.json --mode placement --show-zones --output placement.png
 python scripts/render_pcb_diagrams.py --input pcb.json --audit audit.json --mode audit --output audit.png
 python scripts/render_pcb_diagrams.py --input pcb_v2.json --audit audit_v2.json --baseline audit.json --mode routing --output verified.png

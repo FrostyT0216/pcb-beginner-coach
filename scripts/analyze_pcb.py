@@ -33,14 +33,15 @@ MM_TO_MIL = 1.0 / MIL_TO_MM
 
 # ---------- Net Classification Helpers ----------
 
-SIGNAL_OVERRIDE_RE = re.compile(r"(PWM|CTRL|GATE|EN\b|SIG|STAT|SCL|SDA|TX|RX|MOSI|MISO|CLK|CS|INT|ADC|SENSE|FB|RST|KEY|BTN)", re.I)
+SIGNAL_OVERRIDE_RE = re.compile(r"(DIN|DOUT|PWM|CTRL|GATE|EN\b|SIG|STAT|SCL|SDA|TX|RX|MOSI|MISO|SCK|SCLK|CLK|CS|INT|ADC|SENSE|FB|RST|KEY|BTN|LED_)", re.I)
 HIGH_POWER_RE = re.compile(r"(HEAT|HEATER|MOTOR|LOAD_N|LOAD_P|PWR_OUT|VMOT|12V|24V|V_HEAT)", re.I)
-MAIN_POWER_RE = re.compile(r"(^|\b|_)(\+?5V|VBUS|VCC|VBAT|VIN|USB_5V|5V0|5V_IN|5V_FUSED|5V_PROT)(\b|_|$)", re.I)
+MAIN_POWER_RE = re.compile(r"(^|\b|_)(\+?5V|VBUS|VBUS_IN|VCC|VBAT|VIN|USB_5V|5V0|5V_IN|5V_FUSED|5V_PROT)(\b|_|$)", re.I)
 SEC_POWER_RE = re.compile(r"(^|\b|_)(\+?3V3|3\.3V|3V3_ANA|AVCC|AVDD|VDD|DVDD|VCC_3V3|V_3V3)(\b|_|$)", re.I)
-GND_RE = re.compile(r"(^|\b|_)(GND|AGND|DGND|PGND|VSS|0V|SHIELD)(\b|_|$)", re.I)
-RF_MODULE_RE = re.compile(r"(ESP32|ESP8266|ESP-12|ESP-01|NRF52|NRF24|WIFI|BLE|BLUETOOTH|2\.4G|LORA|SX12|CC25|ANT)", re.I)
+GND_RE = re.compile(r"(^|\b|_)(GND|AGND|DGND|PGND|VSS|0V|SHIELD|GND_SWITCH)(\b|_|$)", re.I)
+RF_MODULE_RE = re.compile(r"(ESP32|ESP8266|ESP-12|ESP-01|NRF52|NRF24|WIFI|BLE|BLUETOOTH|2\.4G|LORA|SX12|CC25|ANT-SMD|CA-C03)", re.I)
 IC_DESIGNATOR_RE = re.compile(r"^U\d+", re.I)
 CAP_DESIGNATOR_RE = re.compile(r"^C\d+", re.I)
+CONN_DESIGNATOR_RE = re.compile(r"^(USB|J|CN|P|H)\d*", re.I)
 
 
 def classify_net(net: str) -> str:
@@ -207,14 +208,38 @@ def analyze_pcb(pcb: dict[str, Any]) -> dict[str, Any]:
     # ---------- Collect All Pads ----------
     all_pads = []
     pads_by_net: dict[str, list[tuple[float, float, str, str]]] = defaultdict(list)
+    pad_centers_with_radius: list[tuple[float, float, float, str]] = []
+    fine_pitch_pads_by_net: dict[str, list[tuple[float, float]]] = defaultdict(list)
+    power_source_pads: list[tuple[str, str, float, float]] = []  # (des, net, x, y) for connectors/fuses/regulators
     for comp in components:
         des = comp.get("designator", "")
         for p in comp.get("pads") or []:
             px, py = float(p.get("x", 0)), float(p.get("y", 0))
+            pw, ph = float(p.get("width", 30)), float(p.get("height", 30))
+            pr = max(pw, ph) / 2.0
             net = str(p.get("net", "") or "").strip()
             all_pads.append((px, py, net, des, str(p.get("number", ""))))
+            pad_centers_with_radius.append((px, py, max(16.0, pr + 6.0), net))
             if net:
                 pads_by_net[net].append((px, py, des, str(p.get("number", ""))))
+                if min(pw, ph) <= 30.0:
+                    fine_pitch_pads_by_net[net].append((px, py))
+                if CONN_DESIGNATOR_RE.match(des) or re.match(r"^(F|D|L|Q)\d+", des, re.I):
+                    if classify_net(net) in ("MAIN_POWER", "SEC_POWER", "HIGH_POWER"):
+                        power_source_pads.append((des, net, px, py))
+
+    via_centers: list[tuple[float, float, float, str]] = [
+        (float(v["x"]), float(v["y"]), max(16.0, float(v.get("diameter", 24)) / 2.0 + 4.0), str(v.get("net", "") or "").strip())
+        for v in vias
+    ]
+    poured_power_nets: set[str] = {
+        str(pr.get("net", "") or "").strip()
+        for pr in pours
+        if str(pr.get("net", "") or "").strip() and classify_net(str(pr.get("net", "") or "")) != "GND"
+    }
+    used_track_layers = {int(t.get("layer", 1)) for t in tracks}
+    used_pour_layers = {int(pr.get("layer", 1)) for pr in pours}
+    is_single_layer_board = len(used_track_layers | used_pour_layers) <= 1 and len(vias) == 0
 
     # ---------- Track Metrics ----------
     total_track_mil = 0.0
@@ -263,16 +288,42 @@ def analyze_pcb(pcb: dict[str, Any]) -> dict[str, Any]:
     for (layer, net, _k), vecs in node_vectors.items():
         if len(vecs) < 2:
             continue
-        # Only inspect degree-2 corners cleanly, or acute angles at T-junctions
+        # Skip junctions sitting directly inside a pad or via copper land (no acid trap inside solid pad/via!)
+        px0, py0 = vecs[0][2], vecs[0][3]
+        on_pad_or_via = any(
+            dist((px0, py0), (cx, cy)) <= r and (not cnet or not net or cnet == net)
+            for cx, cy, r, cnet in pad_centers_with_radius
+        ) or any(
+            dist((px0, py0), (vx, vy)) <= vr and (not vnet or not net or vnet == net)
+            for vx, vy, vr, vnet in via_centers
+        )
+        if on_pad_or_via:
+            continue
+
         is_t_junction = len(vecs) > 2
+        # Check if this 3-way junction is a clean 45-deg Y/T-branch off a straight trunk (two collinear vectors ~180 deg + one 45/135 branch)
+        has_collinear_trunk = False
+        if is_t_junction:
+            for a in range(len(vecs)):
+                for b in range(a + 1, len(vecs)):
+                    d_ab = max(-1.0, min(1.0, vecs[a][0] * vecs[b][0] + vecs[a][1] * vecs[b][1]))
+                    if math.degrees(math.acos(d_ab)) >= 170.0:
+                        has_collinear_trunk = True
+                        break
+                if has_collinear_trunk:
+                    break
+
         for i in range(len(vecs)):
             for j in range(i + 1, len(vecs)):
                 ux1, uy1, px, py, _ = vecs[i]
                 ux2, uy2, _, _, _ = vecs[j]
                 dot = max(-1.0, min(1.0, ux1 * ux2 + uy1 * uy2))
                 interior_deg = math.degrees(math.acos(dot))
-                # 180 deg = straight line, 135 deg = standard 45-deg bend, 90 deg = right angle, <85 deg = acute acid trap!
+                # 180 deg = straight line, 135 deg = standard 45-deg bend, 90 deg = right angle, <82 deg = acute acid trap!
                 if interior_deg < 82.0:
+                    # Skip the harmless 45-deg side of a standard 45-deg branch off a straight trunk
+                    if has_collinear_trunk and interior_deg >= 40.0:
+                        continue
                     corner_findings.append(("CRITICAL", layer, net, px, py, interior_deg))
                 elif not is_t_junction and interior_deg <= 96.0:
                     corner_findings.append(("WARNING", layer, net, px, py, interior_deg))
@@ -313,19 +364,32 @@ def analyze_pcb(pcb: dict[str, Any]) -> dict[str, Any]:
         )
 
     # ---------- CHECK 2: Power Trace Width Check ----------
+    # Metric-friendly thresholds (e.g. 0.50mm = 19.7mil passes MAIN_POWER; 0.35mm = 13.8mil passes SEC_POWER)
+    # Also exempts short (< 1.4mm / 55mil) fine-pitch pad fanout necks and nets already carried by a copper pour.
     thin_power_by_net: dict[str, list[dict[str, Any]]] = defaultdict(list)
     for tr in tracks:
         net = str(tr.get("net", "") or "").strip()
         role = classify_net(net)
-        w = float(tr.get("width", 10))
-        seg_len = math.hypot(float(tr["x2"]) - float(tr["x1"]), float(tr["y2"]) - float(tr["y1"]))
-        if seg_len < 5.0:
+        if role not in ("HIGH_POWER", "MAIN_POWER", "SEC_POWER"):
             continue
-        if role == "HIGH_POWER" and w < 26.0:
-            thin_power_by_net[net].append({"track": tr, "req": 28.0, "sev": "CRITICAL" if w < 18.0 else "WARNING", "role": role})
-        elif role == "MAIN_POWER" and w < 22.0:
-            thin_power_by_net[net].append({"track": tr, "req": 25.0, "sev": "CRITICAL" if w < 16.0 else "WARNING", "role": role})
-        elif role == "SEC_POWER" and w < 14.0:
+        w = float(tr.get("width", 10))
+        x1, y1, x2, y2 = float(tr["x1"]), float(tr["y1"]), float(tr["x2"]), float(tr["y2"])
+        seg_len = math.hypot(x2 - x1, y2 - y1)
+        if seg_len < 6.0:
+            continue
+        # Exempt short fine-pitch pad exit neckdown (<= 55 mil / 1.4 mm touching a narrow <= 30 mil pad)
+        if seg_len <= 55.0:
+            fp_pads = fine_pitch_pads_by_net.get(net, [])
+            if any(dist((x1, y1), fp) <= 24.0 or dist((x2, y2), fp) <= 24.0 for fp in fp_pads):
+                continue
+        # If this power net is already poured as a copper plane, ignore short tie stubs <= 100 mil
+        if net in poured_power_nets and seg_len <= 100.0:
+            continue
+        if role == "HIGH_POWER" and w < 24.0:
+            thin_power_by_net[net].append({"track": tr, "req": 28.0, "sev": "CRITICAL" if w < 16.0 else "WARNING", "role": role})
+        elif role == "MAIN_POWER" and w < 19.0:
+            thin_power_by_net[net].append({"track": tr, "req": 24.0, "sev": "CRITICAL" if w < 14.0 else "WARNING", "role": role})
+        elif role == "SEC_POWER" and w < 13.5:
             thin_power_by_net[net].append({"track": tr, "req": 16.0, "sev": "CRITICAL" if w < 10.5 else "WARNING", "role": role})
 
     for net, items in thin_power_by_net.items():
@@ -381,8 +445,16 @@ def analyze_pcb(pcb: dict[str, Any]) -> dict[str, Any]:
         same_net_ic = [ip for ip in ic_power_pads if ip[2] == cnet]
         if not same_net_ic:
             continue
+        # If this capacitor is placed right next to a power input connector/fuse/TVS/regulator transistor (<= 7.0 mm), it serves that stage rather than a distant IC!
+        near_pwr_entry = any(
+            dist((cx, cy), (px, py)) <= 280.0
+            for _des, pnet, px, py in power_source_pads
+            if pnet == cnet
+        )
         nearest = min(same_net_ic, key=lambda ip: dist((cx, cy), (ip[3], ip[4])))
         d_mil = dist((cx, cy), (nearest[3], nearest[4]))
+        if near_pwr_entry and d_mil > 200.0:
+            continue
         d_mm = d_mil * MIL_TO_MM
         limit_warn = 240.0 if is_bulk else 160.0  # 6.1mm for bulk, 4.0mm for decoupling
         limit_crit = 360.0 if is_bulk else 250.0  # 9.1mm for bulk, 6.35mm for decoupling
@@ -427,8 +499,12 @@ def analyze_pcb(pcb: dict[str, Any]) -> dict[str, Any]:
                 if re.search(r"(ANT|RF|WIFI|BLE|KEEP)", rname, re.I) or is_no_pour:
                     antenna_zones.append({"name": rname or "ANTENNA KEEPOUT", "bbox": bb, "has_region": True})
 
-    # Auto-detect RF modules if no explicit antenna zone given
-    rf_modules = [c for c in components if RF_MODULE_RE.search(f"{c.get('name', '')} {c.get('footprint', '')} {c.get('value', '')}")]
+    # Auto-detect RF modules or discrete chip antennas if no explicit antenna zone given
+    rf_modules = [
+        c for c in components
+        if RF_MODULE_RE.search(f"{c.get('name', '')} {c.get('footprint', '')} {c.get('value', '')} {c.get('manufacturerId', '')}")
+        or re.match(r"^ANT\d+", str(c.get("designator", "")), re.I)
+    ]
     if rf_modules and not antenna_zones:
         for rf in rf_modules:
             bb = rf.get("bbox")
@@ -591,7 +667,7 @@ def analyze_pcb(pcb: dict[str, Any]) -> dict[str, Any]:
                 fix="调整相邻走线顺序，尽量让信号在顶层直达，仅在跨线冲突处用 1 对（2 个）过孔从底层短跨。",
             )
 
-    if len(tracks) >= 10 and len(gnd_vias) < 4:
+    if len(tracks) >= 10 and len(gnd_vias) < 4 and not is_single_layer_board:
         add_issue(
             severity="INFO",
             category="GND_STITCHING",
@@ -601,6 +677,19 @@ def analyze_pcb(pcb: dict[str, Any]) -> dict[str, Any]:
             recommended="双面板建议 ≥ 8~15 个 GND 缝合过孔",
             detail=f"当前整板仅有 {len(gnd_vias)} 个 GND 过孔。双面板顶底层铺地时，若缺少缝合过孔把两层地铜皮“缝”在一起，顶层孤立铜皮会变成噪声耦合天线。",
             fix="在去耦电容 GND 端、主控芯片底部散热区、功率地周围以及空白区域，均匀放置 0.3/0.6 mm 的 GND 缝合过孔。",
+        )
+
+    # ---------- CHECK 6b: Layout Craft & Bottom-Side SMD Reminder ----------
+    bot_comps = [c.get("designator", "") for c in components if int(c.get("layer", 1)) == 2]
+    if bot_comps and len(components) >= 6:
+        add_issue(
+            severity="INFO",
+            category="LAYOUT_CRAFT",
+            title=f"有 {len(bot_comps)} 个元件放置在底层 ({', '.join(bot_comps[:4])}{'...' if len(bot_comps)>4 else ''})",
+            measured=f"底层器件 {len(bot_comps)} 个",
+            recommended="新手双面板尽量全元件单面贴装（全部放顶层 Top）",
+            detail="双面贴片会显著增加手焊难度与立创 SMT 双面贴片加工费；除非结构/外壳高度受限，优先把所有器件统一摆在顶层。",
+            fix="选中底层器件按 F 键翻转到顶层重新排布（若为刻意背面放置的直插/测试件可忽略）。",
         )
 
     # ---------- CHECK 7: Dangling Track Stubs ----------

@@ -96,6 +96,11 @@
     font-weight: 600;
     flex-shrink: 0;
   }
+  .stage-pill.schematic {
+    background: rgba(192, 132, 252, 0.14);
+    color: var(--accent-purple);
+    border: 1px solid rgba(192, 132, 252, 0.38);
+  }
   .stage-pill.placement {
     background: rgba(56, 189, 248, 0.12);
     color: var(--accent-blue);
@@ -556,6 +561,37 @@
     font-size: 12px;
   }
 
+  .ds-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--accent-purple);
+    border-radius: 8px;
+    padding: 10px 12px;
+  }
+  .ds-card.PASS { border-left-color: var(--accent-green); }
+  .ds-card.FAIL { border-left-color: var(--accent-red); }
+  .ds-card.WARN { border-left-color: var(--accent-amber); }
+  .ds-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 4px;
+  }
+  .ds-badge {
+    font-size: 10.5px;
+    font-weight: 800;
+    padding: 2px 7px;
+    border-radius: 4px;
+    flex-shrink: 0;
+  }
+  .ds-PASS { background: rgba(74, 222, 128, 0.18); color: #86efac; }
+  .ds-FAIL { background: rgba(244, 63, 94, 0.22); color: #fda4af; }
+  .ds-WARN { background: rgba(245, 158, 11, 0.22); color: #fcd34d; }
+  .ds-UNVERIFIED { background: rgba(148, 163, 184, 0.2); color: #cbd5e1; }
+  .ds-source { font-size: 11.5px; color: var(--accent-blue); margin-bottom: 5px; }
+  .ds-checks { margin: 6px 0 0; padding-left: 16px; font-size: 12px; color: #cbd5e1; }
+
   .notice-banner {
     background: rgba(56, 189, 248, 0.1);
     border: 1px solid rgba(56, 189, 248, 0.3);
@@ -675,6 +711,7 @@ const COLORS = {
 
 const state = {
   mode: COACH_DATA.mode || 'placement',
+  sidebarTab: (COACH_DATA.mode === 'schematic') ? 'schematic' : 'main', // 'main' | 'schematic'
   stepIdx: 0,
   autoPlayTimer: null,
   focusedDesignator: null,
@@ -1335,6 +1372,18 @@ function renderFrame() {
   const pcb = activePcb();
   const audit = activeAudit();
 
+  if (!pcb) {
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = 'bold 16px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('📋 当前为阶段 0：原理图与数据手册体检模式', cw / 2, ch / 2 - 14);
+    ctx.font = '13px sans-serif';
+    ctx.fillStyle = '#64748b';
+    ctx.fillText('请查看右侧的 ERC / BOM 一致性检出项与联网数据手册核验清单；修正原理图后再进入 PCB 布局', cw / 2, ch / 2 + 16);
+    ctx.restore();
+    return;
+  }
+
   let antStatus = '';
   if (state.mode === 'audit') {
     const antIssues = ((audit && audit.issues) || []).filter(i => i.category === 'ANTENNA_KEEPOUT');
@@ -1343,10 +1392,12 @@ function renderFrame() {
 
   drawBoardBase(pcb, antStatus);
 
-  if (state.mode === 'placement') {
-    const pStatus = getPlacementStatusMap();
-    drawUnplacedTray(pcb, pStatus.placedSet, pStatus.currentSet);
-    drawPlacementZonesAndSightlines();
+  if (state.mode === 'placement' || state.mode === 'schematic') {
+    const pStatus = state.mode === 'placement' ? getPlacementStatusMap() : null;
+    if (pStatus) {
+      drawUnplacedTray(pcb, pStatus.placedSet, pStatus.currentSet);
+      drawPlacementZonesAndSightlines();
+    }
     lastRenderedPads = drawComponents(pcb, pStatus);
     drawRatsnest(lastRenderedPads);
   } else {
@@ -1426,7 +1477,117 @@ function goStep(idx, animate = true) {
   renderPlacementSidebar();
 }
 
+function renderSchematicSidebar() {
+  const sa = COACH_DATA.schAudit || { score: 100, grade: '', metrics: {}, issues: [], datasheetFindings: [], datasheetLookupQueue: [] };
+  const m = sa.metrics || {};
+
+  document.getElementById('hdrTitle').textContent = COACH_DATA.projectTitle || (sa.projectName + ' — 原理图与数据手册体检');
+  document.getElementById('hdrSub').textContent = COACH_DATA.subtitle || '阶段 0 · 原理图 ERC / BOM 一致性检查与联网数据手册逐芯核验';
+
+  const pill = document.getElementById('stageBadge');
+  pill.className = 'stage-pill schematic';
+  pill.textContent = `阶段 0 · 原理图与手册核验 (${sa.score ?? 100}/100)`;
+
+  document.getElementById('canvasTitle').textContent = `SCHEMATIC ${sa.schematicName || ''} | Comps=${m.component_count ?? '—'} | KeyICs=${m.key_ic_count ?? '—'} | Critical=${m.critical_count ?? 0}`;
+
+  const topAct = document.getElementById('topActions');
+  if (state.mode === 'placement') {
+    topAct.innerHTML = `<button class="btn btn-primary" id="btnBackToLayout">← 返回 7 步布局教学</button>`;
+    document.getElementById('btnBackToLayout').onclick = () => { state.sidebarTab = 'main'; renderPlacementSidebar(); };
+  } else if (state.mode === 'audit') {
+    topAct.innerHTML = `<button class="btn btn-primary" id="btnBackToAudit">← 返回走线体检工作台</button>`;
+    document.getElementById('btnBackToAudit').onclick = () => { state.sidebarTab = 'main'; renderAuditSidebar(); };
+  } else {
+    topAct.innerHTML = '';
+  }
+
+  const strip = document.getElementById('sidebarTopStrip');
+  const dsFindings = sa.datasheetFindings || [];
+  const dsQueue = sa.datasheetLookupQueue || [];
+  strip.innerHTML = `
+    <span class="filter-pill active">原理图问题 (${(sa.issues || []).length})</span>
+    <span class="filter-pill">数据手册核验 (${dsFindings.length || dsQueue.length} 颗关键器件)</span>
+  `;
+
+  const issuesHtml = (sa.issues || []).length
+    ? (sa.issues || []).map((iss, idx) => `
+      <div class="issue-item ${iss.severity} selected" data-sidx="${idx}">
+        <div class="issue-head">
+          <span class="issue-title">[${iss.id}] ${iss.title}</span>
+          <span class="sev-tag sev-${iss.severity}">${iss.severity}</span>
+        </div>
+        <div class="issue-meta">
+          ${iss.designator ? `器件 <code>${iss.designator}</code> · ` : ''}${iss.net ? `网络 <code>${iss.net}</code> · ` : ''}实测：${iss.measured || '—'}
+        </div>
+        <div class="issue-body" style="display:block">
+          <div>${iss.detail || ''}</div>
+          <div class="issue-fix"><strong>🔧 原理图整改步骤：</strong>${iss.fix || ''}</div>
+        </div>
+      </div>
+    `).join('')
+    : `<div class="card"><p style="color:#4ade80;">🎉 原理图静态预检（ERC / BOM / 关键引脚 / Type-C / 保护）0 致命错误！</p></div>`;
+
+  const dsCardsHtml = dsFindings.length
+    ? dsFindings.map(df => {
+        const st = (df.status || 'PASS').toUpperCase();
+        return `
+          <div class="ds-card ${st}">
+            <div class="ds-head">
+              <span class="issue-title">${df.designator || ''} · ${df.part || ''} ${df.lcsc ? `<code>${df.lcsc}</code>` : ''}</span>
+              <span class="ds-badge ds-${st}">${st}</span>
+            </div>
+            ${df.source ? `<div class="ds-source">📖 数据手册依据：${df.source}</div>` : ''}
+            <div style="font-size:12.5px;color:#dbe4ef;line-height:1.55;">${df.summary || ''}</div>
+            ${(df.checks || []).length ? `<ul class="ds-checks">${df.checks.map(c => `<li>${c}</li>`).join('')}</ul>` : ''}
+          </div>
+        `;
+      }).join('')
+    : dsQueue.map(q => `
+        <div class="ds-card">
+          <div class="ds-head">
+            <span class="issue-title">${(q.designators || []).join(',')} · ${q.part || ''} ${q.lcsc ? `<code>${q.lcsc}</code>` : ''}</span>
+            <span class="ds-badge ds-UNVERIFIED">待联网核验</span>
+          </div>
+          <div class="ds-source">分类：${q.category || 'IC'} · 封装：${q.footprint || '—'}</div>
+          <ul class="ds-checks">${(q.verifyChecklist || []).map(c => `<li>${c}</li>`).join('')}</ul>
+        </div>
+      `).join('');
+
+  document.getElementById('sidebarContent').innerHTML = `
+    <div class="notice-banner">
+      🔍 <strong>阶段 0 原理图与数据手册双核验</strong>：${sa.grade || '已完成静态规则与数据手册交叉比对。'}
+    </div>
+    <div class="metrics-grid">
+      <div class="metric-box">
+        <div class="metric-label">原理图器件 / 网络数</div>
+        <div class="metric-val">${m.component_count ?? '—'} / ${m.net_count ?? '—'}</div>
+        <div class="metric-delta">电源轨：${(sa.powerRails || []).join(', ') || '—'}</div>
+      </div>
+      <div class="metric-box">
+        <div class="metric-label">严重 / 警告 / 关键芯片</div>
+        <div class="metric-val">${m.critical_count ?? 0} / ${m.warning_count ?? 0} / ${m.key_ic_count ?? 0}</div>
+        <div class="metric-delta">${(m.critical_count || 0) === 0 ? '可放心进入布局 ✅' : '务必先修正原理图 ❌'}</div>
+      </div>
+    </div>
+    <div class="card-title" style="margin:4px 0 0;">⚡ 原理图与 BOM 检出项</div>
+    ${issuesHtml}
+    <div class="card-title" style="margin:6px 0 0;">📖 关键芯片联网数据手册核验清单</div>
+    ${dsCardsHtml}
+  `;
+
+  document.getElementById('sidebarFooter').innerHTML = `
+    <span style="font-size:12px;color:#94a3b8;">先确保原理图 0 硬伤，再进入 PCB 布局布线</span>
+    ${state.mode === 'placement' ? `<button class="btn btn-primary" id="btnFootLayout">进入 7 步布局 →</button>` : ''}
+  `;
+  const btnFoot = document.getElementById('btnFootLayout');
+  if (btnFoot) btnFoot.onclick = () => { state.sidebarTab = 'main'; renderPlacementSidebar(); };
+}
+
 function renderPlacementSidebar() {
+  if (state.sidebarTab === 'schematic' && COACH_DATA.schAudit) {
+    renderSchematicSidebar();
+    return;
+  }
   const steps = COACH_DATA.steps || [];
   const step = steps[state.stepIdx] || {};
 
@@ -1440,10 +1601,16 @@ function renderPlacementSidebar() {
 
   // Top action buttons
   const topAct = document.getElementById('topActions');
+  const schBtn = COACH_DATA.schAudit
+    ? `<button class="btn" id="btnOpenSchAudit">📋 原理图与手册体检 (${(COACH_DATA.schAudit.metrics || {}).critical_count || 0}错)</button>`
+    : '';
   topAct.innerHTML = `
+    ${schBtn}
     <button class="btn ${state.autoPlayTimer ? 'btn-active' : ''}" id="btnAutoPlay">${state.autoPlayTimer ? '⏸ 暂停演示' : '▶ 自动演示'}</button>
     <button class="btn" id="btnShowAll">全部摆完预览</button>
   `;
+  const btnSch = document.getElementById('btnOpenSchAudit');
+  if (btnSch) btnSch.onclick = () => { state.sidebarTab = 'schematic'; renderSchematicSidebar(); };
   document.getElementById('btnAutoPlay').onclick = () => {
     if (state.autoPlayTimer) {
       clearInterval(state.autoPlayTimer);
@@ -1744,12 +1911,14 @@ window.addEventListener('resize', () => fitBoard());
 
 // Boot
 renderToolbar();
-if (state.mode === 'placement') {
+if (state.mode === 'schematic') {
+  renderSchematicSidebar();
+} else if (state.mode === 'placement') {
   goStep(0, true);
 } else {
   renderAuditSidebar();
 }
-setTimeout(() => fitBoard(), 30);
+setTimeout(() => { if (activePcb()) fitBoard(); }, 30);
 requestAnimationFrame(tickAnim);
 </script>
 </body>

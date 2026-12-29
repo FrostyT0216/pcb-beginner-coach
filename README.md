@@ -15,17 +15,18 @@
   <img src="https://img.shields.io/badge/License-Attribution_%26_Restricted-dc2626?style=for-the-badge" alt="Custom Attribution License" />
 </p>
 
-> **帮硬件新手跨过「画完原理图，不知道 PCB 从哪下手」的第一道门槛。**  
-> 通过 **嘉立创 EDA 专业版 / EasyEDA Pro CLI** 直接读取你的真实原理图与 PCB 数据，内置 **单文件离线交互式 HTML 教学工作台**（样式与交互已固化在 Skill 模板中，AI 只需产出教程步骤与器件坐标），并严格执行 **阶段隔离**：**未开始布局/布线时只教你怎么一步步摆元件，布好线后才开启走线体检与 DRC 优化。**
+> **帮硬件新手打通「原理图查错 → PCB 分步布局 → 走线与 DRC 体检」全流程。**  
+> 通过 **嘉立创 EDA 专业版 / EasyEDA Pro CLI** 直接读取你的真实原理图与 PCB 数据，内置 **单文件离线交互式 HTML 教学工作台**，并严格执行 **三阶段门禁**：**先做原理图深度识别 + 联网查阅官方数据手册核验电路错误；确认无硬伤且未布线时只教一步步摆元件与排版；布好线后才开启走线体检与 DRC 优化。**
 
 ---
 
-## ✨ 核心能力（严格阶段隔离）
+## ✨ 核心能力（三阶段严格门禁）
 
 | 阶段 | 触发条件 | 新手痛点 | 本 Skill 为你做什么 |
 | :--- | :--- | :--- | :--- |
-| **阶段 A：交互式分步布局教学** | 仅画完原理图，或 PCB 尚未布线（`tracks = 0`） | 几十个元件堆在一起、飞线像蜘蛛网，不知道先摆谁、摆在哪 | ① 自动读取原理图器件与网表（支持仅原理图自动合成焊盘或读取真实 PCB 封装）<br>② **严格只教布局，绝不提前报走线/DRC 错**<br>③ 生成 **交互式 HTML 分步布局私教**：元件从「待放置区」按 ①~⑦ 步动画飞入板框、高亮引脚对齐线、点击定位器件与自检打卡 |
-| **阶段 B：交互式走线体检与优化** | 已完成布线（`tracks > 0`） | 勉强连完了飞线，不确定有没有犯大忌（细电源线、远去耦电容、直角、天线区铺铜、绕长线） | ① 一键提取 PCB 几何（板框、焊盘、导线、过孔、覆铜、禁止区）与实时 DRC<br>② 自动运行 **10 大新手高频问题体检引擎**<br>③ 生成 **交互式 HTML 体检工作台**：点击任意问题卡自动缩放聚焦板图病灶，并支持 **初版 ↔ 优化验收版** 一键切换对比 |
+| **阶段 0：原理图识别 + 联网查数据手册检错** | 拿到原理图后自动先检，或用户直接问「帮我检查原理图有没有错」 | 怕芯片引脚接错、3.3V/5V 电平不兼容、Type-C 漏 CC 电阻、复制阻容只改文字没换 LCSC 编号导致 SMT 贴错料 | ① `extract_sch.js` v2.0 多板识别、解析 `={Manufacturer Part}`/`={Value}`、提取引脚 NC 标记与实时 ERC<br>② `analyze_sch.py` 查出 BOM/LCSC 冲突、网络拼写错误、悬空关键脚、Type-C CC 电阻、I2C 上拉与保护缺失<br>③ **自动生成关键芯片队列并联网查阅官方 Datasheet**，逐芯核对引脚映射、耐压、VIH/VIL 电平、Strapping 启动脚与分压公式 |
+| **阶段 A：交互式分步布局与排版教学** | 原理图无硬伤，且 PCB 尚未布线（`tracks = 0`） | 几十个元件堆在一起、飞线像蜘蛛网，不知道先摆谁、摆在哪、怎么排版好看 | ① 自动读取原理图/PCB 封装与网表（融合真实工程的「左模拟·中主控·右功率·下供电」四象限分区与正交对齐排版范式）<br>② **严格只教布局，绝不提前报走线/DRC 错**<br>③ 生成 **交互式 HTML 分步布局私教**：元件从「待放置区」按 ①~⑦ 步动画飞入板框，并可在侧栏一键切换查看阶段 0 数据手册核验报告 |
+| **阶段 B：交互式走线体检与优化** | 已完成布线（`tracks > 0`） | 勉强连完了飞线，不确定有没有犯大忌（细电源线、远去耦电容、直角、天线区铺铜、绕长线） | ① 一键提取 PCB 几何（板框、焊盘、导线、过孔、覆铜、禁止区）与实时 DRC<br>② 自动运行 **升级版 PCB 体检引擎**（融合 80/20 顶底层布线纪律、公制友好线宽、细脚扇出渐变、铺铜供电与单双面板自适应识别）<br>③ 生成 **交互式 HTML 体检工作台**：点击任意问题卡自动缩放聚焦板图病灶，并支持 **初版 ↔ 优化验收版** 一键切换对比 |
 
 ---
 
@@ -130,14 +131,16 @@ pcb-beginner-coach/
 │   ├── 05_interactive_html_layout_coach.png
 │   └── 06_interactive_html_routing_audit.png
 ├── references/                             # 渐进式加载的硬件教学百科
-│   ├── placement-methodology.md            # 7 步法 PCB 布局方法论与模块摆法速查
-│   ├── routing-and-review-checklist.md     # 10 大常见病、1oz 线宽载流表与嘉立创工艺红线
-│   └── lceda-cli-extraction.md             # 嘉立创 EDA CLI 提取、坐标单位与 PowerShell 规范
+│   ├── schematic-review-and-datasheet.md   # 阶段 0：原理图识别、BOM 审计与 8 维联网数据手册核验指南
+│   ├── placement-methodology.md            # 阶段 A：7 步法 PCB 布局方法论 + 真实工程四象限与排版范式
+│   ├── routing-and-review-checklist.md     # 阶段 B：10 大常见病 + 80/20 布线范式、载流表与嘉立创工艺红线
+│   └── lceda-cli-extraction.md             # 嘉立创 EDA CLI 提取（v2.0 多板识别）、坐标单位与 PowerShell 规范
 └── scripts/                                # 确定性提取、体检、HTML 生成与渲染脚本
-    ├── extract_sch.js                      # CLI 原理图器件与网表提取脚本
-    ├── extract_pcb.js                      # CLI PCB 几何、区域、覆铜与 DRC 提取脚本
-    ├── analyze_pcb.py                      # 10 大规则 PCB 自动化体检引擎
-    ├── build_interactive_coach.py          # 交互式 HTML 生成器（自动阶段识别 + 原理图合成焊盘）
+    ├── extract_sch.js                      # CLI 原理图深度提取（多板识别、占位符解析、NC 标记与实时 ERC）
+    ├── analyze_sch.py                      # 原理图 7 项静态审计（BOM/LCSC 冲突/拼写/Type-C）+ 数据手册核验队列
+    ├── extract_pcb.js                      # CLI PCB 几何、区域、覆铜与 DRC 提取脚本（多板识别）
+    ├── analyze_pcb.py                      # 升级版 PCB 自动化体检引擎（铺铜/细脚扇出/单双面板自适应）
+    ├── build_interactive_coach.py          # 交互式 HTML 生成器（支持 schematic / placement / audit 三阶段）
     └── render_pcb_diagrams.py              # 可选静态暗色高清工程图渲染器（placement / audit / routing）
 ```
 
@@ -176,7 +179,9 @@ git clone https://github.com/FrostyT0216/pcb-beginner-coach.git .agents/skills/p
 
 在嘉立创 EDA 专业版中打开你的工程后，直接对 AI 说：
 
-- **场景 1（刚画完原理图，求布局指导）：**
+- **场景 0（刚画完原理图，先查电路有没有错 & 核对数据手册）：**
+  > 「帮我读取当前嘉立创工程的原理图，联网查一下每个芯片的数据手册，检查引脚、电源、电平转换、Type-C 电阻和立创 BOM 编号有没有错误。」
+- **场景 1（原理图确认无误，求布局与排版指导）：**
   > 「我画完原理图了，接下来进入 PCB 怎么下手？请读取我当前嘉立创工程，给我一套建议布局图，并讲清楚每部分元件的摆放顺序和原因。」
 - **场景 2（画完 PCB，求全面体检）：**
   > 「我把板子画完了，帮我用嘉立创 CLI 读一下 PCB 检查有没有问题：看看有没有走长线、直角走线、滤波电容离引脚太远、天线区忘设禁止铺铜、电源线没加宽，顺便帮我看看 DRC 怎么改。」
@@ -188,20 +193,24 @@ git clone https://github.com/FrostyT0216/pcb-beginner-coach.git .agents/skills/p
 ## 🛠️ 脚本独立命令行用法（开发者参考）
 
 ```powershell
-# 1. 从当前嘉立创 EDA 会话提取原理图与 PCB 数据
+# 1. 从当前嘉立创 EDA 会话提取原理图（v2.0）与 PCB 数据
 lceda-pro invoke --session <sessionId> --code-file scripts/extract_sch.js | Out-String | Set-Content -Encoding utf8 sch.json
 lceda-pro invoke --session <sessionId> --code-file scripts/extract_pcb.js | Out-String | Set-Content -Encoding utf8 pcb.json
 
-# 2. 阶段 A（未布线时）：结合 AI 生成的 coach_plan.json 构建交互式分步布局 HTML
-python scripts/build_interactive_coach.py --mode placement --pcb pcb.json --coach coach_plan.json --output pcb_layout_coach.html
-# 或仅原理图（自动合成封装焊盘）：
-python scripts/build_interactive_coach.py --mode placement --sch sch.json --coach coach_plan.json --output pcb_layout_coach.html
+# 2. 阶段 0（原理图体检 + 数据手册队列）：运行静态/BOM/ERC 预检并生成核验工作台
+python scripts/analyze_sch.py --input sch.json --output sch_audit.json
+python scripts/build_interactive_coach.py --mode schematic --sch sch.json --sch-audit sch_audit.json --output schematic_review.html
 
-# 3. 阶段 B（已布线时）：运行 10 大规则体检并构建交互式体检与对比 HTML
+# 3. 阶段 A（未布线时）：结合 AI 生成的 coach_plan.json 构建交互式分步布局 HTML（可附带阶段 0 体检抽屉）
+python scripts/build_interactive_coach.py --mode placement --pcb pcb.json --coach coach_plan.json --sch-audit sch_audit.json --output pcb_layout_coach.html
+# 或仅原理图（自动合成封装焊盘）：
+python scripts/build_interactive_coach.py --mode placement --sch sch.json --coach coach_plan.json --sch-audit sch_audit.json --output pcb_layout_coach.html
+
+# 4. 阶段 B（已布线时）：运行 PCB 体检引擎并构建交互式体检与对比 HTML
 python scripts/analyze_pcb.py --input pcb.json --output audit.json
 python scripts/build_interactive_coach.py --mode audit --pcb pcb.json --audit audit.json --output pcb_routing_audit.html
 
-# 4. （可选）导出静态暗色高清 PNG 工程图
+# 5. （可选）导出静态暗色高清 PNG 工程图
 python scripts/render_pcb_diagrams.py --input pcb.json --mode placement --show-zones --output placement.png
 python scripts/render_pcb_diagrams.py --input pcb.json --audit audit.json --mode audit --output audit.png
 python scripts/render_pcb_diagrams.py --input pcb_v2.json --audit audit_v2.json --baseline audit.json --mode routing --output verified.png

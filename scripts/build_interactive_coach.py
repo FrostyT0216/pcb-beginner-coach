@@ -33,6 +33,7 @@ from pathlib import Path
 from typing import Any
 
 from analyze_pcb import analyze_pcb, load_json_auto, unwrap_pcb_data
+from analyze_sch import analyze_schematic
 
 
 def rotate_point(dx: float, dy: float, deg: float) -> tuple[float, float]:
@@ -287,8 +288,9 @@ def prepare_placement_pcb(sch_data: dict[str, Any] | None, pcb_data: dict[str, A
 
 def main():
     parser = argparse.ArgumentParser(description="Build interactive HTML PCB Beginner Coach.")
-    parser.add_argument("--mode", choices=["auto", "placement", "audit"], default="auto")
+    parser.add_argument("--mode", choices=["auto", "schematic", "placement", "audit"], default="auto")
     parser.add_argument("--sch", help="Path to extracted schematic JSON (from extract_sch.js)")
+    parser.add_argument("--sch-audit", help="Optional path to schematic + datasheet audit JSON (from analyze_sch.py)")
     parser.add_argument("--pcb", help="Path to extracted PCB JSON (from extract_pcb.js or suggested_placement.json)")
     parser.add_argument("--coach", help="Path to AI-generated coach_plan.json (for placement mode)")
     parser.add_argument("--audit", help="Path to audit_report.json (for audit mode; auto-computed if omitted)")
@@ -298,18 +300,36 @@ def main():
     args = parser.parse_args()
 
     sch_data = unwrap_pcb_data(load_json_auto(Path(args.sch))) if args.sch else None
+    sch_audit = load_json_auto(Path(args.sch_audit)) if args.sch_audit else None
     pcb_data = unwrap_pcb_data(load_json_auto(Path(args.pcb))) if args.pcb else None
     coach_plan = load_json_auto(Path(args.coach)) if args.coach else {}
+
+    if not sch_audit and sch_data and args.mode == "schematic":
+        sch_audit = analyze_schematic(sch_data)
 
     mode = args.mode
     if mode == "auto":
         has_tracks = bool(pcb_data and len(pcb_data.get("tracks") or []) > 0)
         if args.audit or has_tracks:
             mode = "audit"
+        elif sch_audit and not coach_plan and not pcb_data:
+            mode = "schematic"
         else:
             mode = "placement"
 
-    if mode == "placement":
+    if mode == "schematic":
+        if not sch_audit:
+            raise ValueError("Stage 0 (schematic) requires --sch-audit or --sch input.")
+        pcb_view = prepare_placement_pcb(sch_data, pcb_data, coach_plan) if (sch_data or pcb_data) else None
+        payload = {
+            "mode": "schematic",
+            "projectTitle": coach_plan.get("projectTitle") or sch_audit.get("projectName") or "原理图与数据手册体检",
+            "subtitle": coach_plan.get("subtitle") or "阶段 0 · 原理图 ERC/BOM 预检与联网数据手册核验工作台",
+            "schAudit": sch_audit,
+            "pcb": pcb_view,
+            "steps": coach_plan.get("steps") or [],
+        }
+    elif mode == "placement":
         # Strictly Stage A only: do NOT run routing checks when user hasn't routed yet!
         pcb_view = prepare_placement_pcb(sch_data, pcb_data, coach_plan)
         payload = {
@@ -318,6 +338,7 @@ def main():
             "subtitle": coach_plan.get("subtitle") or "当前尚未开始布线 · 7步法交互式引脚对齐布局私教",
             "pcb": pcb_view,
             "steps": coach_plan.get("steps") or [],
+            "schAudit": sch_audit,
         }
     else:
         if not pcb_data:
@@ -334,6 +355,7 @@ def main():
             "audit": audit_data,
             "optimizedPcb": opt_pcb,
             "optimizedAudit": opt_audit,
+            "schAudit": sch_audit,
         }
 
     tpl_path = Path(__file__).resolve().parent.parent / "templates" / "pcb_coach_interactive.html"
