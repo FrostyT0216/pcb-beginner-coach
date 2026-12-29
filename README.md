@@ -16,7 +16,7 @@
 </p>
 
 <p align="center">
-  <strong>参赛话题：#嘉立创EDA AI生态热身赛</strong>
+  <strong>#嘉立创EDA AI生态热身赛</strong>
 </p>
 
 > **帮硬件新手打通「原理图查错 → PCB 分步布局 → 走线与 DRC 体检」全流程。**  
